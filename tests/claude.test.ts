@@ -1,4 +1,13 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { AppError } from "../src/shared/contracts";
@@ -274,7 +283,14 @@ describe("private Claude cases", () => {
         cases: [
           {
             arms: {
-              with: [{ passed: true, tracePath: outside, graders: [] }],
+              with: [
+                {
+                  passed: true,
+                  tracePath: outside,
+                  error: null,
+                  graders: [],
+                },
+              ],
             },
           },
         ],
@@ -285,6 +301,64 @@ describe("private Claude cases", () => {
         /escaped preview storage/,
       );
     } finally {
+      f.cleanup();
+    }
+  });
+
+  it("reads and removes the native evaluator's sealed temporary trace", () => {
+    const f = tempHome();
+    const ownedRoot = join(f.roots.home, "owned");
+    const externalRoot = mkdtempSync(join(tmpdir(), "e-"));
+    const tracePath = join(externalRoot, "out/trace.jsonl");
+    const resultPath = join(ownedRoot, "result.json");
+    mkdirSync(join(externalRoot, "out"));
+    mkdirSync(ownedRoot);
+    writeFileSync(
+      tracePath,
+      `${JSON.stringify({
+        type: "assistant",
+        message: {
+          model: "claude-sonnet-5",
+          content: [{ type: "text", text: "Complete" }],
+        },
+      })}\n`,
+    );
+    writeFileSync(
+      resultPath,
+      JSON.stringify({
+        claudeVersion: "2.1.270",
+        partial: false,
+        partialReason: null,
+        suite: { modelOverride: "sonnet" },
+        cases: [
+          {
+            arms: {
+              with: [
+                {
+                  passed: true,
+                  tracePath,
+                  error: null,
+                  graders: [],
+                },
+              ],
+            },
+          },
+        ],
+      }),
+    );
+    chmodSync(externalRoot, 0o500);
+    try {
+      expect(readClaudeResult(resultPath, ownedRoot, false)).toMatchObject({
+        status: "complete",
+        output: "Complete",
+        actualModel: "claude-sonnet-5",
+      });
+      expect(existsSync(externalRoot)).toBe(false);
+    } finally {
+      if (existsSync(externalRoot)) {
+        chmodSync(externalRoot, 0o700);
+        rmSync(externalRoot, { recursive: true, force: true });
+      }
       f.cleanup();
     }
   });

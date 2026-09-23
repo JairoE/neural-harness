@@ -1,12 +1,17 @@
 import {
+  chmodSync,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
+  readdirSync,
   realpathSync,
+  rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { tmpdir } from "node:os";
+import { dirname, join, relative, sep } from "node:path";
 import { z } from "zod";
 import { AppError } from "../../shared/contracts";
 import { containedPath, isWithin } from "../filesystem/paths";
@@ -39,6 +44,19 @@ const excludedComponents = new Set([
 function writePrivate(path: string, content: string | Buffer) {
   mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
   writeFileSync(path, content, { mode: 0o600 });
+}
+
+function removeClaudeTemp(root: string) {
+  const makeRemovable = (path: string) => {
+    const stat = lstatSync(path);
+    if (stat.isSymbolicLink()) return;
+    if (stat.isDirectory()) {
+      chmodSync(path, 0o700);
+      for (const name of readdirSync(path)) makeRemovable(join(path, name));
+    } else chmodSync(path, 0o600);
+  };
+  makeRemovable(root);
+  rmSync(root, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
 }
 
 export function createClaudeCase(
@@ -143,16 +161,16 @@ const grader = z
 const run = z
   .object({
     passed: z.boolean(),
-    tracePath: z.string().optional(),
+    tracePath: z.string().nullish(),
     graders: z.array(grader).default([]),
-    error: z.string().optional(),
+    error: z.string().nullish(),
   })
   .passthrough();
 const aggregate = z
   .object({
     claudeVersion: z.string(),
     partial: z.boolean().default(false),
-    partialReason: z.string().optional(),
+    partialReason: z.string().nullish(),
     suite: z.object({ modelOverride: z.string() }).passthrough(),
     cases: z
       .array(
@@ -250,7 +268,7 @@ export function parseClaudeEval(
       ? [trace.activated ? "native-skill-tool" : "native-skill-grader"]
       : [],
     referenceReads: trace.referenceReads,
-    reason: first.error || parsed.partialReason,
+    reason: first.error ?? parsed.partialReason ?? undefined,
   };
 }
 
@@ -259,6 +277,7 @@ export function readClaudeResult(
   ownedRoot: string,
   expectActivation: boolean,
 ): ArmResult {
+  let externalRunRoot: string | undefined;
   try {
     const value = JSON.parse(readFileSync(path, "utf8")) as unknown;
     const parsed = aggregate.parse(value);
@@ -267,11 +286,38 @@ export function readClaudeResult(
     if (tracePath && existsSync(tracePath)) {
       const realRoot = realpathSync(ownedRoot);
       const realTrace = realpathSync(tracePath);
-      if (!isWithin(realRoot, realTrace))
-        throw new AppError(
-          "unsupported",
-          "Claude trace escaped preview storage",
+      if (!isWithin(realRoot, realTrace)) {
+        const tempRoots = [...new Set([tmpdir(), "/tmp"])]
+          .filter(existsSync)
+          .map((path) => realpathSync(path));
+        const tempRoot = tempRoots.find((candidate) =>
+          isWithin(candidate, realTrace),
         );
+        const parts = tempRoot ? relative(tempRoot, realTrace).split(sep) : [];
+        if (
+          !tempRoot ||
+          parts.length !== 3 ||
+          !/^e-[A-Za-z0-9_-]+$/.test(parts[0]!) ||
+          parts[1] !== "out" ||
+          parts[2] !== "trace.jsonl"
+        )
+          throw new AppError(
+            "unsupported",
+            "Claude trace escaped preview storage",
+          );
+        const candidateRoot = join(tempRoot, parts[0]!);
+        const owner = statSync(candidateRoot);
+        if (
+          lstatSync(candidateRoot).isSymbolicLink() ||
+          !owner.isDirectory() ||
+          (process.getuid && owner.uid !== process.getuid())
+        )
+          throw new AppError(
+            "unsupported",
+            "Claude trace ownership could not be verified",
+          );
+        externalRunRoot = candidateRoot;
+      }
       if (statSync(realTrace).size > 8 * 1024 * 1024)
         throw new AppError(
           "unsupported",
@@ -286,5 +332,7 @@ export function readClaudeResult(
       "io_error",
       "Claude evaluation result was incomplete or invalid",
     );
+  } finally {
+    if (externalRunRoot) removeClaudeTemp(externalRunRoot);
   }
 }

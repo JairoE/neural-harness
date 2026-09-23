@@ -167,7 +167,7 @@ export class ClaudePreviewRunner implements PreviewRunner {
       else {
         result.status = "failed";
         result.reason =
-          error instanceof AppError ? error.message : "Invalid Claude result";
+          error instanceof Error ? error.message : "Invalid Claude result";
       }
       return result;
     } finally {
