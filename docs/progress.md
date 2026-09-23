@@ -65,8 +65,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
   auth probe returned signed out. Resume by completing Claude Code `/login` and
   rerunning the exact matrix documented in `docs/verification/preview-adapters.md`.
 - `8e85aa7`: isolated Claude preview adapter and deterministic lifecycle tests.
-  The final T04 verification commit and preview-adapters PR remain pending on the
-  native Claude sign-in and passing two-agent matrix.
+  Draft PR [#3](https://github.com/JairoE/neural-harness/pull/3) contains the
+  Codex and Claude adapters. It remains blocked on native Claude sign-in and a
+  passing two-agent matrix before it can be marked ready for review.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
