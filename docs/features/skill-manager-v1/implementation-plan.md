@@ -174,31 +174,31 @@ validated request schemas, and `Registry` with typed read/write transactions.
 **Produces:** PreviewRunner/ArmRequest/ArmResult, inspected package handles,
 PreviewService, stable cache keys, progress and terminal states.
 
-- [ ] Write fake-runner tests asserting that opening/getting a preview makes zero
+- [x] Write fake-runner tests asserting that opening/getting a preview makes zero
   calls; Run creates exactly two sequential arms; Suggest prompt makes one
   separate request; cancellation stops the current arm and prevents the next.
   Assert no automatic retry after auth failure or deadline expiry.
-- [ ] Add cache tests for exact reuse and changes to prompt, actual model, CLI
+- [x] Add cache tests for exact reuse and changes to prompt, actual model, CLI
   version, source/reference contents, settings, and protocol version. Test a
   floating alias whose resolved model is unavailable. Test one-arm failure,
   missing treatment activation, and mismatched actual models as incomplete.
-- [ ] Add package tests for normal references, sibling relative references,
+- [x] Add package tests for normal references, sibling relative references,
   escaping symlinks, path traversal, skill-level hooks, executable prompt
   preprocessing, and upstream plugin manifests. The fixture skill instructs an
   exact heading format and reads a small bundled style reference.
-- [ ] Run `npm test -- tests/previews.test.ts tests/preview-package.test.ts`.
+- [x] Run `npm test -- tests/previews.test.ts tests/preview-package.test.ts`.
   Expect unmet call-count, validation, lifecycle, and cache assertions.
-- [ ] Implement private package preparation and the queue. Copy validated source
+- [x] Implement private package preparation and the queue. Copy validated source
   data into owned preview storage, preserve relative references, and provide no
   executable hooks or upstream evaluation suite. Return unsupported for excluded
   preprocessing rather than editing the skill's meaning.
-- [ ] Persist both arms separately. Apply the five-minute deadline to each arm,
+- [x] Persist both arms separately. Apply the five-minute deadline to each arm,
   preserve partial outputs privately, and publish a complete pair only when
   activation and actual-model checks pass. Implement explicit suggestion and
   force-rerun paths with no hidden model calls.
-- [ ] Run the focused tests and type check. Expect a complete fake comparison and
+- [x] Run the focused tests and type check. Expect a complete fake comparison and
   the stated failure states without any installed agent or network connection.
-- [ ] Commit as `feat: coordinate explicit versioned skill comparisons`.
+- [x] Commit as `feat: coordinate explicit versioned skill comparisons`.
 
 ## T03: Implement and verify the Codex preview adapter
 
