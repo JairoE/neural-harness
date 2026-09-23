@@ -8,8 +8,8 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T02 complete; T03 Codex adapter is next.
-Current branch: `codex/preview-coordinator`, stacked on `codex/storage-foundation`.
+Current task: T03 complete; T04 Claude adapter and the two-agent live gate are next.
+Current branch: `codex/agent-previews`, stacked on `codex/preview-coordinator`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -20,7 +20,7 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | --- | --- | --- |
 | T01 Storage and contracts | Complete | 13 tests pass; typecheck/lint pass; npm audit reports zero vulnerabilities |
 | T02 Preview coordinator | Complete | 29 cumulative tests; typecheck/lint pass; no live calls |
-| T03 Codex adapter | Pending | Installed CLI 0.148.0; protocol and live isolation unverified |
+| T03 Codex adapter | Complete | 0.156.1 live pair passed with `gpt-6-astra`; installed 0.148.0 is unsupported and unchanged |
 | T04 Claude adapter and live gate | Pending | Installed CLI 2.1.270; native runner and sign-in unverified |
 | T05 GitHub and catalog | Pending | Cannot start before passing T04 |
 | T06 Ownership and recovery | Pending | Disposable-home tests required |
@@ -33,8 +33,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 ## Checks and boundaries
 
 - No real installations, authentication files, login entries, or plugin caches changed.
-- No model calls made. Live previews will use the explicitly requested build verification,
-  app-owned fixture, existing sign-ins, and bounded runs. Routine tests use fake agents.
+- Codex live verification used the app-owned fixture, existing ChatGPT sign-in,
+  one bounded baseline/treatment pair, and no installation or project writes.
+  Claude live verification has not run yet. Routine tests use fake agents.
 - Available and passing: `npm test`, `npm run typecheck`, `npm run lint`.
   Desktop build and launch are not implemented yet.
 - Personal release remains incomplete until all PRD acceptance criteria are verified.
@@ -48,6 +49,12 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - T02: explicit comparisons, private inspected packages, fingerprints, cancellation,
   terminal partial text, and exact cache identity. The fingerprint helper planned
   for T05 was introduced here because T02 needs whole-snapshot identity.
+- T03: Codex app-server protocol, process cancellation, executable diagnostics,
+  scoped reference reads, native skill input, and isolation configuration. The
+  system Codex 0.148.0 rejected the configured model. A repository-local 0.156.1
+  check passed without modifying the system CLI or copying authentication files.
+  Baseline used no skill or references. Treatment proved native activation and
+  read `references/style.md`, producing the fixture's required output markers.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

@@ -214,38 +214,38 @@ contract consistently; update the PRD contract if its semantics change.
 **Produces:** CodexPreviewRunner, version/capability diagnostics, validated
 app-server transport, and a read-only reference tool confined to the package.
 
-- [ ] Recheck the installed app-server protocol and native skill-input/config
+- [x] Recheck the installed app-server protocol and native skill-input/config
   behavior before coding. Record observed protocol fields in tests; do not
   assume a method exists solely because an old documentation example uses it.
-- [ ] Write protocol-fixture tests for startup, existing-auth status, model
+- [x] Write protocol-fixture tests for startup, existing-auth status, model
   resolution, fresh baseline/treatment sessions, explicit skill input in treatment,
   target exclusion in baseline, final response extraction, and cancellation.
   Add timeout, invalid JSON, process exit, unsupported capabilities, and auth-error
   cases. Assert prompt text is never interpolated into a shell command.
-- [ ] Test the reference reader against `../`, absolute paths, symlink escapes,
+- [x] Test the reference reader against `../`, absolute paths, symlink escapes,
   references within the copied repository, and baseline requests for treatment
   resources. Test that an unexpected tool request is denied and makes the run
   incomplete rather than granting broader access.
-- [ ] Run `npm test -- tests/codex.test.ts`. Expect protocol/evidence and
+- [x] Run `npm test -- tests/codex.test.ts`. Expect protocol/evidence and
   containment failures until the adapter exists.
-- [ ] Launch a dedicated local app-server over stdio, not the user's running
+- [x] Launch a dedicated local app-server over stdio, not the user's running
   desktop server. Disable hooks, plugins, connectors, browser/computer tools,
   shell execution, memory, and subagents for the preview process/sessions.
   Disable configured MCP servers before starting model sessions. Read effective
   configuration only in memory and never include credentials in diagnostics.
-- [ ] Enumerate skill roots and exclude discovered user/system skills with
+- [x] Enumerate skill roots and exclude discovered user/system skills with
   per-session configuration. Disable project/user instruction discovery.
   Register only the inspected candidate for treatment and invoke it through the
   native skill input. Use separate ephemeral sessions for the two arms.
   Provide only the scoped reference-reader capability in addition to native
   skill loading. If the installed version cannot enforce this, probe returns
   unsupported and records the missing capability.
-- [ ] Use existing Codex authentication in place. Do not edit persistent agent
+- [x] Use existing Codex authentication in place. Do not edit persistent agent
   settings or copy authentication files. Generate prompt suggestions in a
   separate tools-disabled session that treats the selected description as data.
-- [ ] Run the focused tests and type check. Inspect the emitted request envelopes
+- [x] Run the focused tests and type check. Inspect the emitted request envelopes
   for identical task/model/settings and the intended skill-selection difference.
-- [ ] Commit as `feat: add isolated Codex skill preview adapter`.
+- [x] Commit as `feat: add isolated Codex skill preview adapter`.
 
 ## T04: Implement Claude previews and pass the two-agent live gate
 
