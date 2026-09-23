@@ -214,38 +214,38 @@ contract consistently; update the PRD contract if its semantics change.
 **Produces:** CodexPreviewRunner, version/capability diagnostics, validated
 app-server transport, and a read-only reference tool confined to the package.
 
-- [ ] Recheck the installed app-server protocol and native skill-input/config
+- [x] Recheck the installed app-server protocol and native skill-input/config
   behavior before coding. Record observed protocol fields in tests; do not
   assume a method exists solely because an old documentation example uses it.
-- [ ] Write protocol-fixture tests for startup, existing-auth status, model
+- [x] Write protocol-fixture tests for startup, existing-auth status, model
   resolution, fresh baseline/treatment sessions, explicit skill input in treatment,
   target exclusion in baseline, final response extraction, and cancellation.
   Add timeout, invalid JSON, process exit, unsupported capabilities, and auth-error
   cases. Assert prompt text is never interpolated into a shell command.
-- [ ] Test the reference reader against `../`, absolute paths, symlink escapes,
+- [x] Test the reference reader against `../`, absolute paths, symlink escapes,
   references within the copied repository, and baseline requests for treatment
   resources. Test that an unexpected tool request is denied and makes the run
   incomplete rather than granting broader access.
-- [ ] Run `npm test -- tests/codex.test.ts`. Expect protocol/evidence and
+- [x] Run `npm test -- tests/codex.test.ts`. Expect protocol/evidence and
   containment failures until the adapter exists.
-- [ ] Launch a dedicated local app-server over stdio, not the user's running
+- [x] Launch a dedicated local app-server over stdio, not the user's running
   desktop server. Disable hooks, plugins, connectors, browser/computer tools,
   shell execution, memory, and subagents for the preview process/sessions.
   Disable configured MCP servers before starting model sessions. Read effective
   configuration only in memory and never include credentials in diagnostics.
-- [ ] Enumerate skill roots and exclude discovered user/system skills with
+- [x] Enumerate skill roots and exclude discovered user/system skills with
   per-session configuration. Disable project/user instruction discovery.
   Register only the inspected candidate for treatment and invoke it through the
   native skill input. Use separate ephemeral sessions for the two arms.
   Provide only the scoped reference-reader capability in addition to native
   skill loading. If the installed version cannot enforce this, probe returns
   unsupported and records the missing capability.
-- [ ] Use existing Codex authentication in place. Do not edit persistent agent
+- [x] Use existing Codex authentication in place. Do not edit persistent agent
   settings or copy authentication files. Generate prompt suggestions in a
   separate tools-disabled session that treats the selected description as data.
-- [ ] Run the focused tests and type check. Inspect the emitted request envelopes
+- [x] Run the focused tests and type check. Inspect the emitted request envelopes
   for identical task/model/settings and the intended skill-selection difference.
-- [ ] Commit as `feat: add isolated Codex skill preview adapter`.
+- [x] Commit as `feat: add isolated Codex skill preview adapter`.
 
 ## T04: Implement Claude previews and pass the two-agent live gate
 
@@ -260,40 +260,40 @@ app-server transport, and a read-only reference tool confined to the package.
 **Consumes:** The same PreviewRunner and inspected package contract as Codex.
 **Produces:** ClaudePreviewRunner and recorded live evidence for both adapters.
 
-- [ ] Write tests for private app-generated cases, a baseline with no plugin,
+- [x] Write tests for private app-generated cases, a baseline with no plugin,
   treatment with only the selected skill, explicit native skill invocation,
   output/activation extraction, unsupported runner versions, expired auth, partial
   JSON results, deadlines, cancellation, and no report publishing.
-- [ ] Assert no upstream evaluation definitions, graders, hooks, MCP configuration,
+- [x] Assert no upstream evaluation definitions, graders, hooks, MCP configuration,
   or scaffold scripts enter the generated package. Test the process arguments
   for one run, no paid judge, no scaffold execution, and local-only reports.
-- [ ] Run `npm test -- tests/claude.test.ts`. Expect case generation,
+- [x] Run `npm test -- tests/claude.test.ts`. Expect case generation,
   activation, and result-lifecycle failures.
-- [ ] Use `claude plugin eval` with app-owned cases and existing native sign-in.
+- [x] Use `claude plugin eval` with app-owned cases and existing native sign-in.
   Generate separate baseline and treatment invocations with `--ablation none`
   and `--runs 1` so the adapter controls native skill selection per arm while
   preserving the user's task text. Baseline has no plugin; treatment packages
   one selected skill and uses its native invocation. Set `--no-publish`,
   `--no-scaffold`, explicit model, and 300-second case limits.
-- [ ] Allow only Read, Glob, Grep, and Skill as needed by the native runner.
+- [x] Allow only Read, Glob, Grep, and Skill as needed by the native runner.
   Never enable real servers, external tools, or shell grants. Keep upstream hooks
   and executable preprocessing out through T02's rejection rules.
   Trust only the app-generated inspected directory for the requested run, not the
   source repository or any user project.
-- [ ] Capture actual model/version, selected-skill evidence, final text, and
+- [x] Capture actual model/version, selected-skill evidence, final text, and
   terminal reason. Run prompt suggestions as a separate no-plugin case with
   tools disabled. If the installed evaluation runner cannot satisfy the contract,
   report unsupported and resolve the adapter before advancing past the live gate.
-- [ ] Run focused tests and the cumulative suite. Then run
+- [x] Run focused tests and the cumulative suite. Then run
   `SKILL_MANAGER_LIVE_TESTS=1 npm run test:live:previews` with the small app-owned
   fixture and each agent's configured model. Expected result: one complete pair
   from each agent, existing sign-in retained, no unrelated skill/instruction
   catalog, scoped references, and no real installation or project changes.
-- [ ] Record date, actual CLI/model versions, command, allowed capabilities,
+- [x] Record date, actual CLI/model versions, command, allowed capabilities,
   activation evidence, and pass/fail in the verification document. Keep raw private
   transcripts outside Git. A skipped or unavailable adapter is a failed release
   gate, not a passing test.
-- [ ] Commit as `feat: add Claude previews and verify both agent adapters`.
+- [x] Commit as `feat: add Claude previews and verify both agent adapters`.
 
 ## T05: Discover repositories and index immutable skill snapshots
 
