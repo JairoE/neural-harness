@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { GitHubRepositoryProvider } from "../src/core/repositories/github";
 import { Registry } from "../src/core/storage/registry";
 import { FakeClock } from "./helpers/fake-clock";
 import { FakeGitHub, githubRepository } from "./helpers/fake-github";
 import { tempHome } from "./helpers/temp-home";
+import { tarGzip } from "./helpers/tar";
 
 function fixture() {
   const home = tempHome();
@@ -172,6 +175,184 @@ describe("GitHub repository discovery", () => {
     } finally {
       registry.close();
       home.cleanup();
+    }
+  });
+});
+
+describe("immutable GitHub snapshots", () => {
+  it("downloads a commit-pinned archive and preserves source contents", async () => {
+    const f = fixture();
+    f.registry.saveSource({
+      id: "101",
+      originalUrl: "https://github.com/octo/skill-pack",
+      canonicalUrl: "https://github.com/octo/skill-pack",
+      defaultBranch: "main",
+      notifyNewSkills: true,
+      lastSuccessfulCheck: null,
+      lastCommit: null,
+      nextCheck: null,
+      lastError: null,
+    });
+    const sha = "a".repeat(40);
+    f.github.respond(200, { sha });
+    f.github.respond(
+      200,
+      tarGzip([
+        { path: "octo-skill-pack-a/", type: "directory" },
+        {
+          path: "octo-skill-pack-a/SKILL.md",
+          content: "---\nname: root\ndescription: Root skill\n---\n",
+        },
+        {
+          path: "octo-skill-pack-a/references/style.md",
+          content: "amber",
+        },
+      ]),
+      {},
+      `https://codeload.github.com/octo/skill-pack/legacy.tar.gz/${sha}`,
+    );
+    try {
+      const snapshot = await f.provider.snapshot("101");
+      expect(snapshot.revision).toMatchObject({
+        sourceId: "101",
+        commit: sha,
+        valid: true,
+      });
+      expect(readFileSync(join(snapshot.root, "SKILL.md"), "utf8")).toContain(
+        "name: root",
+      );
+      expect(
+        readFileSync(join(snapshot.root, "references/style.md"), "utf8"),
+      ).toBe("amber");
+      expect(f.registry.getSource("101")).toMatchObject({
+        lastCommit: sha,
+        lastSuccessfulCheck: f.clock.now(),
+      });
+      expect(f.github.requests[1]?.url).toContain(`/tarball/${sha}`);
+    } finally {
+      f.close();
+    }
+  });
+
+  it.each([
+    ["path traversal", [{ path: "repo-a/../../escape", content: "bad" }]],
+    [
+      "escaping link",
+      [
+        { path: "repo-a/", type: "directory" as const },
+        {
+          path: "repo-a/link",
+          type: "symlink" as const,
+          link: "../../escape",
+        },
+      ],
+    ],
+  ])(
+    "rejects archive %s without recording a successful check",
+    async (_, entries) => {
+      const f = fixture();
+      f.registry.saveSource({
+        id: "101",
+        originalUrl: "https://github.com/octo/skill-pack",
+        canonicalUrl: "https://github.com/octo/skill-pack",
+        defaultBranch: "main",
+        notifyNewSkills: false,
+        lastSuccessfulCheck: null,
+        lastCommit: null,
+        nextCheck: null,
+        lastError: null,
+      });
+      const sha = "b".repeat(40);
+      f.github.respond(200, { sha });
+      f.github.respond(
+        200,
+        tarGzip(entries),
+        {},
+        `https://codeload.github.com/octo/skill-pack/legacy.tar.gz/${sha}`,
+      );
+      try {
+        await expect(f.provider.snapshot("101")).rejects.toThrow();
+        expect(f.registry.getSource("101")).toMatchObject({
+          lastSuccessfulCheck: null,
+          lastCommit: null,
+        });
+        expect(f.registry.listRevisions()).toEqual([]);
+      } finally {
+        f.close();
+      }
+    },
+  );
+
+  it("rejects an archive redirect that changes repository identity", async () => {
+    const f = fixture();
+    f.registry.saveSource({
+      id: "101",
+      originalUrl: "https://github.com/octo/skill-pack",
+      canonicalUrl: "https://github.com/octo/skill-pack",
+      defaultBranch: "main",
+      notifyNewSkills: false,
+      lastSuccessfulCheck: null,
+      lastCommit: null,
+      nextCheck: null,
+      lastError: null,
+    });
+    const sha = "c".repeat(40);
+    f.github.respond(200, { sha });
+    f.github.respond(
+      200,
+      tarGzip([
+        { path: "other-repo/", type: "directory" },
+        { path: "other-repo/SKILL.md", content: "untrusted" },
+      ]),
+      {},
+      `https://codeload.github.com/other/repo/legacy.tar.gz/${sha}`,
+    );
+    try {
+      await expect(f.provider.snapshot("101")).rejects.toThrow(
+        /repository identity/,
+      );
+      expect(f.registry.listRevisions()).toEqual([]);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("never deletes a preexisting snapshot destination on collision", async () => {
+    const f = fixture();
+    f.registry.saveSource({
+      id: "101",
+      originalUrl: "https://github.com/octo/skill-pack",
+      canonicalUrl: "https://github.com/octo/skill-pack",
+      defaultBranch: "main",
+      notifyNewSkills: false,
+      lastSuccessfulCheck: null,
+      lastCommit: null,
+      nextCheck: null,
+      lastError: null,
+    });
+    const sha = "d".repeat(40);
+    const occupied = join(f.roots.snapshots, `101/${sha}`);
+    mkdirSync(occupied, { recursive: true });
+    writeFileSync(join(occupied, "owner-marker"), "unrelated");
+    f.github.respond(200, { sha });
+    f.github.respond(
+      200,
+      tarGzip([
+        { path: "octo-skill-pack-d/", type: "directory" },
+        { path: "octo-skill-pack-d/SKILL.md", content: "candidate" },
+      ]),
+      {},
+      `https://codeload.github.com/octo/skill-pack/legacy.tar.gz/${sha}`,
+    );
+    try {
+      await expect(f.provider.snapshot("101")).rejects.toThrow(
+        /already exists/,
+      );
+      expect(readFileSync(join(occupied, "owner-marker"), "utf8")).toBe(
+        "unrelated",
+      );
+    } finally {
+      f.close();
     }
   });
 });

@@ -9,6 +9,7 @@ import {
 import { repositoryUrlSchema } from "../../shared/validation";
 import type { AppRoots } from "../filesystem/roots";
 import type { Registry } from "../storage/registry";
+import { snapshotGitHubRepository } from "./snapshots";
 
 export interface HttpRequest {
   url: string;
@@ -169,17 +170,21 @@ export class GitHubRepositoryProvider implements RepositoryProvider {
     return new AppError("rate_limited", "GitHub rate limit reached", retryAt);
   }
 
-  private async request(url: string) {
+  private async request(
+    url: string,
+    allowedHosts = ["api.github.com"],
+    maxBytes = 5 * 1024 * 1024,
+  ) {
     const response = await this.transport({
       url,
       headers: apiHeaders,
-      allowedHosts: ["api.github.com"],
-      maxBytes: 5 * 1024 * 1024,
+      allowedHosts,
+      maxBytes,
     });
     const finalUrl = new URL(response.url);
     if (
       finalUrl.protocol !== "https:" ||
-      finalUrl.hostname !== "api.github.com"
+      !allowedHosts.includes(finalUrl.hostname)
     )
       throw new AppError("unsupported", "GitHub redirected to an unsafe host");
     const limited = this.rateLimit(response);
@@ -279,8 +284,13 @@ export class GitHubRepositoryProvider implements RepositoryProvider {
   }
 
   async snapshot(sourceId: string): Promise<SnapshotHandle> {
-    void sourceId;
-    void this.roots;
-    throw new AppError("unsupported", "Snapshot downloads are not implemented");
+    return snapshotGitHubRepository(
+      this.registry,
+      this.roots,
+      this.clock,
+      sourceId,
+      (url, allowedHosts, maxBytes) =>
+        this.request(url, allowedHosts, maxBytes),
+    );
   }
 }
