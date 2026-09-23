@@ -35,6 +35,11 @@ export interface Source {
   originalUrl: string;
   canonicalUrl: string;
   defaultBranch: string;
+  name?: string;
+  owner?: string;
+  description?: string | null;
+  topics?: string[];
+  archived?: boolean;
   notifyNewSkills: boolean;
   lastSuccessfulCheck: number | null;
   lastCommit: string | null;

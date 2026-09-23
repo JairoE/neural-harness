@@ -9,12 +9,12 @@ export function openDatabase(roots: AppRoots) {
   chmodSync(filename, 0o600);
   db.pragma("foreign_keys = ON");
   db.pragma("journal_mode = WAL");
-  const version = db.pragma("user_version", { simple: true }) as number;
-  if (version > 1) {
+  let version = db.pragma("user_version", { simple: true }) as number;
+  if (version > 2) {
     db.close();
     throw new Error("This database requires a newer Skill Manager version");
   }
-  if (version === 0)
+  if (version === 0) {
     db.transaction(() => {
       db.exec(
         readFileSync(
@@ -23,6 +23,21 @@ export function openDatabase(roots: AppRoots) {
         ),
       );
       db.pragma("user_version = 1");
+    })();
+    version = 1;
+  }
+  if (version === 1)
+    db.transaction(() => {
+      db.exec(
+        readFileSync(
+          new URL(
+            "./migrations/002_repository_search_cache.sql",
+            import.meta.url,
+          ),
+          "utf8",
+        ),
+      );
+      db.pragma("user_version = 2");
     })();
   return db;
 }
