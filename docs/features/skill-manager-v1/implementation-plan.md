@@ -269,7 +269,7 @@ app-server transport, and a read-only reference tool confined to the package.
   for one run, no paid judge, no scaffold execution, and local-only reports.
 - [x] Run `npm test -- tests/claude.test.ts`. Expect case generation,
   activation, and result-lifecycle failures.
-- [ ] Use `claude plugin eval` with app-owned cases and existing native sign-in.
+- [x] Use `claude plugin eval` with app-owned cases and existing native sign-in.
   Generate separate baseline and treatment invocations with `--ablation none`
   and `--runs 1` so the adapter controls native skill selection per arm while
   preserving the user's task text. Baseline has no plugin; treatment packages
@@ -284,7 +284,7 @@ app-server transport, and a read-only reference tool confined to the package.
   terminal reason. Run prompt suggestions as a separate no-plugin case with
   tools disabled. If the installed evaluation runner cannot satisfy the contract,
   report unsupported and resolve the adapter before advancing past the live gate.
-- [ ] Run focused tests and the cumulative suite. Then run
+- [x] Run focused tests and the cumulative suite. Then run
   `SKILL_MANAGER_LIVE_TESTS=1 npm run test:live:previews` with the small app-owned
   fixture and each agent's configured model. Expected result: one complete pair
   from each agent, existing sign-in retained, no unrelated skill/instruction
@@ -293,7 +293,7 @@ app-server transport, and a read-only reference tool confined to the package.
   activation evidence, and pass/fail in the verification document. Keep raw private
   transcripts outside Git. A skipped or unavailable adapter is a failed release
   gate, not a passing test.
-- [ ] Commit as `feat: add Claude previews and verify both agent adapters`.
+- [x] Commit as `feat: add Claude previews and verify both agent adapters`.
 
 ## T05: Discover repositories and index immutable skill snapshots
 
