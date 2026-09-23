@@ -1,0 +1,26 @@
+# Development
+
+Use Node.js 24.11 or newer and npm. Install dependencies with `npm ci`.
+
+- `npm test`: deterministic Vitest tests. No live models or actual home mutations.
+- `npm test -- tests/storage.test.ts`: run a focused test file.
+- `npm run typecheck`: strict TypeScript check.
+- `npm run lint`: ESLint check.
+
+Application launch and packaging arrive in T09 and T11. There is no desktop
+entry point yet. See [progress](progress.md) for the current resumable checkpoint.
+
+All filesystem services receive explicit `AppRoots`. Tests create a disposable
+home with `tempHome()` and remove it after closing database handles. Source
+snapshots and private preview data belong under the injected app data directory.
+SQLite migrations run transactionally before the registry is exposed. The schema
+keeps one active revision per skill, referenced by all of its destinations.
+
+Dependencies are pinned in `package-lock.json`. The initial setup was verified
+on Node 24.11.0 with SQLite persistence/reopen tests. Runtime API references:
+[better-sqlite3](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md),
+[Vitest](https://vitest.dev/guide/), and
+[typescript-eslint compatibility](https://typescript-eslint.io/users/dependency-versions/).
+
+Do not copy authentication files or log credentials. Keep live agent transcripts
+outside the repository. Ordinary tests must never invoke a real model.

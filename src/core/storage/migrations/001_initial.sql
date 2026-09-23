@@ -1,0 +1,10 @@
+CREATE TABLE sources (id TEXT PRIMARY KEY, data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE TABLE skills (key TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES sources(id), path TEXT NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)), UNIQUE(source_id,path));
+CREATE TABLE revisions (id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES sources(id), data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE TABLE skill_state (skill_key TEXT PRIMARY KEY REFERENCES skills(key), active_revision TEXT NOT NULL REFERENCES revisions(id), data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE TABLE installations (id TEXT PRIMARY KEY, skill_key TEXT NOT NULL REFERENCES skill_state(skill_key), agent_id TEXT NOT NULL CHECK(agent_id IN ('codex','claude-code')), destination TEXT UNIQUE NOT NULL, data TEXT NOT NULL CHECK(json_valid(data)), UNIQUE(skill_key,agent_id));
+CREATE TABLE operations (id TEXT PRIMARY KEY, state TEXT NOT NULL CHECK(state IN ('pending','committed','recovered','needs-attention')), data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE TABLE previews (id TEXT PRIMARY KEY, skill_key TEXT NOT NULL REFERENCES skills(key), revision_id TEXT NOT NULL REFERENCES revisions(id), cache_key TEXT NOT NULL, complete INTEGER NOT NULL DEFAULT 0, data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE INDEX previews_cache ON previews(cache_key,complete);
+CREATE TABLE activity (id TEXT PRIMARY KEY, source_id TEXT NOT NULL REFERENCES sources(id), skill_key TEXT REFERENCES skills(key), change_identity TEXT NOT NULL UNIQUE, data TEXT NOT NULL CHECK(json_valid(data)));
+CREATE TABLE settings (id INTEGER PRIMARY KEY CHECK(id=1), data TEXT NOT NULL CHECK(json_valid(data)));

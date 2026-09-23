@@ -9,9 +9,9 @@ The feature PRD owns requirements. The plan owns implementation order and tests.
 
 ## Current phase
 
-The repository kickoff contains documentation only. Do not begin application
-implementation solely because the specification files exist. Start when the user
-requests implementation. Do not repeat the completed product interview.
+Implementation is authorized. Follow T01 through T11 and record checkpoints in
+`docs/progress.md`. Do not repeat the completed product interview. The T04 live
+two-agent preview gate must pass before T05 begins.
 
 ## Working rules
 
@@ -35,6 +35,6 @@ requests implementation. Do not repeat the completed product interview.
 - `docs/adr/`: accepted cross-feature or costly-to-reverse decisions.
 - `docs/archive/`: superseded documents.
 
-Introduce application test and build commands as implementation begins. The
-commands listed in the plan are planned commands, not commands available in this
-documentation-only checkout.
+Available commands: `npm test`, `npm test -- <file>`, `npm run typecheck`, and
+`npm run lint`. Launch/build/package commands remain planned until their tasks
+are implemented. See `docs/development.md`.

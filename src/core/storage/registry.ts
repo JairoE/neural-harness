@@ -1,0 +1,145 @@
+import type {
+  Source,
+  Skill,
+  Revision,
+  SkillState,
+  Installation,
+  Operation,
+  Activity,
+  Settings,
+} from "../../shared/contracts";
+import type { AppRoots } from "../filesystem/roots";
+import { openDatabase } from "./database";
+import { containedPath } from "../filesystem/paths";
+type Table =
+  | "sources"
+  | "skills"
+  | "revisions"
+  | "skill_state"
+  | "installations"
+  | "operations"
+  | "previews"
+  | "activity"
+  | "settings";
+export class Registry {
+  readonly db;
+  constructor(readonly roots: AppRoots) {
+    this.db = openDatabase(roots);
+  }
+  close() {
+    this.db.close();
+  }
+  schemaVersion() {
+    return this.db.pragma("user_version", { simple: true });
+  }
+  transaction<T>(fn: () => T): T {
+    return this.db.transaction(fn)();
+  }
+  private one<T>(
+    table: Table,
+    column: string,
+    id: string | number,
+  ): T | undefined {
+    const row = this.db
+      .prepare(`SELECT data FROM ${table} WHERE ${column} = ?`)
+      .get(id) as { data: string } | undefined;
+    return row ? (JSON.parse(row.data) as T) : undefined;
+  }
+  private all<T>(table: Table): T[] {
+    return (
+      this.db.prepare(`SELECT data FROM ${table}`).all() as { data: string }[]
+    ).map((row) => JSON.parse(row.data) as T);
+  }
+  saveSource(v: Source) {
+    this.db
+      .prepare(
+        "INSERT INTO sources VALUES (?,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+      )
+      .run(v.id, JSON.stringify(v));
+  }
+  getSource(id: string) {
+    return this.one<Source>("sources", "id", id);
+  }
+  listSources() {
+    return this.all<Source>("sources");
+  }
+  saveSkill(v: Skill) {
+    this.db
+      .prepare(
+        "INSERT INTO skills VALUES (?,?,?,?) ON CONFLICT(key) DO UPDATE SET source_id=excluded.source_id,path=excluded.path,data=excluded.data",
+      )
+      .run(v.key, v.sourceId, v.path, JSON.stringify(v));
+  }
+  getSkill(id: string) {
+    return this.one<Skill>("skills", "key", id);
+  }
+  listSkills() {
+    return this.all<Skill>("skills");
+  }
+  saveRevision(v: Revision) {
+    containedPath(this.roots.snapshots, v.snapshotPath);
+    this.db
+      .prepare("INSERT INTO revisions VALUES (?,?,?)")
+      .run(v.id, v.sourceId, JSON.stringify(v));
+  }
+  getRevision(id: string) {
+    return this.one<Revision>("revisions", "id", id);
+  }
+  listRevisions() {
+    return this.all<Revision>("revisions");
+  }
+  saveSkillState(v: SkillState) {
+    const skill = this.getSkill(v.skillKey),
+      revision = this.getRevision(v.activeRevision);
+    if (!skill || !revision || skill.sourceId !== revision.sourceId)
+      throw new Error("Skill and revision must belong to the same source");
+    this.db
+      .prepare(
+        "INSERT INTO skill_state VALUES (?,?,?) ON CONFLICT(skill_key) DO UPDATE SET active_revision=excluded.active_revision,data=excluded.data",
+      )
+      .run(v.skillKey, v.activeRevision, JSON.stringify(v));
+  }
+  getSkillState(id: string) {
+    return this.one<SkillState>("skill_state", "skill_key", id);
+  }
+  saveInstallation(v: Installation) {
+    this.db
+      .prepare(
+        "INSERT INTO installations VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET skill_key=excluded.skill_key,agent_id=excluded.agent_id,destination=excluded.destination,data=excluded.data",
+      )
+      .run(v.id, v.skillKey, v.agentId, v.destination, JSON.stringify(v));
+  }
+  listInstallations() {
+    return this.all<Installation>("installations");
+  }
+  saveOperation(v: Operation) {
+    this.db
+      .prepare(
+        "INSERT INTO operations VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
+      )
+      .run(v.id, v.state, JSON.stringify(v));
+  }
+  listOperations() {
+    return this.all<Operation>("operations");
+  }
+  saveActivity(v: Activity) {
+    this.db
+      .prepare(
+        "INSERT INTO activity VALUES (?,?,?,?,?) ON CONFLICT(change_identity) DO NOTHING",
+      )
+      .run(v.id, v.sourceId, v.skillKey, v.changeIdentity, JSON.stringify(v));
+  }
+  listActivity() {
+    return this.all<Activity>("activity");
+  }
+  saveSettings(v: Settings) {
+    this.db
+      .prepare(
+        "INSERT INTO settings VALUES (1,?) ON CONFLICT(id) DO UPDATE SET data=excluded.data",
+      )
+      .run(JSON.stringify(v));
+  }
+  getSettings() {
+    return this.one<Settings>("settings", "id", 1);
+  }
+}

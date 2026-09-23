@@ -26,9 +26,10 @@ better-sqlite3, npm, Vitest, React Testing Library, and Playwright's Electron su
 
 ## Status and execution order
 
-This plan has not been executed. The repository kickoff created documentation
-only. Product intent and design were approved in conversation. The next gate is
-review of the written PRD and this plan, followed by a request to implement.
+Implementation was authorized on 2026-09-23 after the documentation kickoff.
+Product intent, design, and this execution order remain the contract. Track
+completed tasks, verification, commits, and remaining gates in
+[the progress document](../../progress.md).
 
 Execute T01 through T11 in order. T03 and T04 establish preview feasibility early.
 Do not mark v1 complete or omit either adapter if one cannot meet the PRD.
@@ -141,22 +142,22 @@ T01 creates `npm test -- <file...>` for focused Vitest runs,
 **Produces:** Shared DTOs, `AppError`, `Result<T>`, `AppRoots`, `Clock`,
 validated request schemas, and `Registry` with typed read/write transactions.
 
-- [ ] Add the minimal pinned TypeScript/Vitest/SQLite tooling and the planned
+- [x] Add the minimal pinned TypeScript/Vitest/SQLite tooling and the planned
   unit, type-check, and lint commands. Keep live tests outside the default suite.
-- [ ] Write tests that migrate an empty database, persist a source/skill/version,
+- [x] Write tests that migrate an empty database, persist a source/skill/version,
   reopen it, and retrieve the same relationships. Test migration idempotence,
   rejected dangling installation references, invalid agent IDs, empty prompts,
   invalid repository URLs, and path escape attempts.
-- [ ] Run `npm test -- tests/storage.test.ts tests/contracts.test.ts`.
+- [x] Run `npm test -- tests/storage.test.ts tests/contracts.test.ts`.
   Expect failures for the unimplemented migrations, persistence, and validators.
-- [ ] Implement the migration and registry. Create tables for sources, skills,
+- [x] Implement the migration and registry. Create tables for sources, skills,
   revisions, skill_state, installations, operations, previews, activity, and
   settings. Use foreign keys, unique source/path and destination constraints,
   WAL mode, and a migration version. Keep filesystem effects outside SQL
   transactions and record those effects in the later journal.
-- [ ] Run the same focused command, `npm run typecheck`, and `npm run lint`.
+- [x] Run the same focused command, `npm run typecheck`, and `npm run lint`.
   Expect all to pass. Verify fixture cleanup leaves the real home untouched.
-- [ ] Commit as `chore: establish typed local storage and test boundaries`.
+- [x] Commit as `chore: establish typed local storage and test boundaries`.
 
 ## T02: Build the preview coordinator and inspected package boundary
 

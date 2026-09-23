@@ -8,7 +8,7 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T01, typed contracts, SQLite persistence, and disposable roots.
+Current task: T01 complete; T02 preview coordinator is next.
 Current branch: `codex/storage-foundation`, based on planning commit `f452eb9`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
@@ -18,7 +18,7 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
-| T01 Storage and contracts | In progress | Node 24.11.0; clean planning checkout; tooling and failing tests next |
+| T01 Storage and contracts | Complete | 13 tests pass; typecheck/lint pass; npm audit reports zero vulnerabilities |
 | T02 Preview coordinator | Pending | Depends on T01 |
 | T03 Codex adapter | Pending | Installed CLI 0.148.0; protocol and live isolation unverified |
 | T04 Claude adapter and live gate | Pending | Installed CLI 2.1.270; native runner and sign-in unverified |
@@ -35,12 +35,15 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - No real installations, authentication files, login entries, or plugin caches changed.
 - No model calls made. Live previews will use the explicitly requested build verification,
   app-owned fixture, existing sign-ins, and bounded runs. Routine tests use fake agents.
-- Tests/build commands do not exist yet. Do not treat planned commands as evidence.
+- Available and passing: `npm test`, `npm run typecheck`, `npm run lint`.
+  Desktop build and launch are not implemented yet.
 - Personal release remains incomplete until all PRD acceptance criteria are verified.
 
 ## Commit and PR ledger
 
 - `f452eb9`: approved requirements and implementation plan, existing kickoff.
+- T01 review caught stale SQL relationship columns on record updates. A failing
+  regression test reproduced it; updates now maintain constraints and JSON together.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

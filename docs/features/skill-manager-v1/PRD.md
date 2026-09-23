@@ -1,7 +1,7 @@
 # Skill Manager v1 PRD
 
 Status: written from the design approved in conversation on 2026-09-23.
-Implementation status: not started.
+Implementation status: in progress; see [progress](../../progress.md).
 
 [Product PRD](../../product/PRD.md) |
 [Implementation plan](implementation-plan.md) |

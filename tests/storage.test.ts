@@ -1,0 +1,177 @@
+import { describe, expect, it } from "vitest";
+import { Registry } from "../src/core/storage/registry";
+import { tempHome } from "./helpers/temp-home";
+const source = {
+  id: "1",
+  originalUrl: "https://github.com/a/b",
+  canonicalUrl: "https://github.com/a/b",
+  defaultBranch: "main",
+  notifyNewSkills: true,
+  lastSuccessfulCheck: null,
+  lastCommit: null,
+  nextCheck: null,
+  lastError: null,
+};
+const skill = {
+  key: "1:skills/format",
+  sourceId: "1",
+  path: "skills/format",
+  name: "format",
+  description: "Format an answer",
+  status: "valid" as const,
+};
+const revision = {
+  id: "r1",
+  sourceId: "1",
+  origin: "source" as const,
+  commit: "abc123",
+  snapshotPath: "r1",
+  fingerprint: "hash",
+  valid: true,
+  createdAt: 1,
+};
+describe("registry", () => {
+  it("migrates idempotently and persists relationships across restart", () => {
+    const fixture = tempHome();
+    let registry = new Registry(fixture.roots);
+    try {
+      registry.transaction(() => {
+        registry.saveSource(source);
+        registry.saveSkill(skill);
+        registry.saveRevision(revision);
+        registry.saveSkillState({
+          skillKey: skill.key,
+          activeRevision: "r1",
+          paused: false,
+          reason: null,
+        });
+      });
+      registry.close();
+      registry = new Registry(fixture.roots);
+      expect(registry.getSource("1")).toEqual(source);
+      expect(registry.getSkill(skill.key)).toEqual(skill);
+      expect(registry.getRevision("r1")).toEqual(revision);
+      expect(registry.getSkillState(skill.key)?.activeRevision).toBe("r1");
+      expect(registry.schemaVersion()).toBe(1);
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("rejects dangling relationships and rolls back an entire failed transaction", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      expect(() => registry.saveSkill(skill)).toThrow();
+      expect(() =>
+        registry.transaction(() => {
+          registry.saveSource(source);
+          registry.saveSkillState({
+            skillKey: skill.key,
+            activeRevision: "missing",
+            paused: false,
+            reason: null,
+          });
+        }),
+      ).toThrow();
+      expect(registry.getSource("1")).toBeUndefined();
+      expect(() =>
+        registry.saveInstallation({
+          id: "i1",
+          skillKey: skill.key,
+          agentId: "codex",
+          destination: "/tmp/dest",
+          expectedTarget: "/tmp/owned",
+          ownershipFingerprint: "hash",
+          originalBackup: null,
+        }),
+      ).toThrow();
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("keeps updated relationship and unique columns consistent with saved records", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({
+        skillKey: skill.key,
+        activeRevision: "r1",
+        paused: false,
+        reason: null,
+      });
+      const installation = {
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex" as const,
+        destination: "/tmp/old",
+        expectedTarget: "/tmp/active",
+        ownershipFingerprint: "hash",
+        originalBackup: null,
+      };
+      registry.saveInstallation(installation);
+      registry.saveInstallation({ ...installation, destination: "/tmp/new" });
+      expect(() =>
+        registry.saveInstallation({
+          ...installation,
+          id: "i2",
+          agentId: "claude-code",
+          destination: "/tmp/new",
+        }),
+      ).toThrow();
+      expect(() =>
+        registry.saveInstallation({ ...installation, skillKey: "missing" }),
+      ).toThrow();
+      expect(() =>
+        registry.saveSkill({ ...skill, sourceId: "missing" }),
+      ).toThrow();
+      expect(registry.listInstallations()[0]?.destination).toBe("/tmp/new");
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("requires both destinations to use a single shared skill state and unique paths", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({
+        skillKey: skill.key,
+        activeRevision: "r1",
+        paused: false,
+        reason: null,
+      });
+      registry.saveInstallation({
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex",
+        destination: "/tmp/codex",
+        expectedTarget: "/tmp/active",
+        ownershipFingerprint: "hash",
+        originalBackup: null,
+      });
+      expect(() =>
+        registry.saveInstallation({
+          id: "i2",
+          skillKey: skill.key,
+          agentId: "claude-code",
+          destination: "/tmp/codex",
+          expectedTarget: "/tmp/active",
+          ownershipFingerprint: "hash",
+          originalBackup: null,
+        }),
+      ).toThrow();
+      expect(registry.listInstallations()).toHaveLength(1);
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+});
