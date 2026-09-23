@@ -6,7 +6,8 @@ Use Node.js 24.11 or newer and npm. Install dependencies with `npm ci`.
 - `npm test -- tests/storage.test.ts`: run a focused test file.
 - `SKILL_MANAGER_LIVE_TESTS=1 npm run test:live:previews`: run the explicit,
   bounded real-agent matrix with existing agent sign-ins. Set
-  `SKILL_MANAGER_CODEX_PATH` to the verified Codex executable when needed.
+  `SKILL_MANAGER_CODEX_PATH` or `SKILL_MANAGER_CLAUDE_PATH` to a verified
+  executable when needed. `SKILL_MANAGER_CLAUDE_MODEL` defaults to `sonnet`.
 - `npm run typecheck`: strict TypeScript check.
 - `npm run lint`: ESLint check.
 
