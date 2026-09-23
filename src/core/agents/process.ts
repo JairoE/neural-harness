@@ -44,6 +44,7 @@ export function runProcess(
   options: {
     input?: string;
     cwd?: string;
+    temporaryDirectory?: string;
     signal: AbortSignal;
     maxBytes?: number;
   },
@@ -57,7 +58,12 @@ export function runProcess(
   return new Promise((resolve, reject) => {
     const child = spawn(executable, args, {
       cwd: options.cwd,
-      env: agentEnvironment(),
+      env: {
+        ...agentEnvironment(),
+        ...(options.temporaryDirectory
+          ? { TMPDIR: options.temporaryDirectory }
+          : {}),
+      },
       detached: true,
       shell: false,
       stdio: "pipe",
