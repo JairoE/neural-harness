@@ -180,6 +180,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `41a5716`: packaged agent executable discovery and saved-path composition.
 - `c222c04`: packaged Apple Silicon journey, native SQLite inclusion, signed ZIP,
   and clean-extraction verification.
+- `df719e6`: personal MVP operations and release evidence. PR
+  [#10](https://github.com/JairoE/neural-harness/pull/10) is stacked on the
+  discovery and previews PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
