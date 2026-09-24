@@ -9,7 +9,7 @@ import {
   unlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { InstallationDetector } from "../src/core/installations/detection";
 import { InstallationService } from "../src/core/installations/service";
@@ -301,8 +301,14 @@ describe("installation ownership", () => {
         (item) => item.agentId === "codex",
       )?.originalBackup;
       expect(originalBackup).toBeTruthy();
-      expect(lstatSync(originalBackup!).isSymbolicLink()).toBe(true);
-      expect(readlinkSync(originalBackup!)).toBe(shared);
+      expect(isAbsolute(originalBackup!)).toBe(false);
+      const operationRow = f.registry.db.prepare("SELECT data FROM operations WHERE id = ?").get(operation.id) as { data: string };
+      const storedChanges = (JSON.parse(operationRow.data) as { changes: Array<{ backup: string | null }> }).changes;
+      expect(storedChanges.map((change) => change.backup)).toContain(originalBackup);
+      expect(storedChanges.every((change) => change.backup === null || !isAbsolute(change.backup))).toBe(true);
+      const backupPath = join(f.roots.backups, originalBackup!);
+      expect(lstatSync(backupPath).isSymbolicLink()).toBe(true);
+      expect(readlinkSync(backupPath)).toBe(shared);
       expect(f.registry.getSkillState("101:skills/locked")).toMatchObject({
         activeRevision: "upstream",
         paused: false,
@@ -311,7 +317,7 @@ describe("installation ownership", () => {
       await service.remove("101:skills/locked", ["codex"]);
       expect(existsSync(codex)).toBe(false);
       expect(lstatSync(claude).isSymbolicLink()).toBe(true);
-      expect(lstatSync(originalBackup!).isSymbolicLink()).toBe(true);
+      expect(lstatSync(backupPath).isSymbolicLink()).toBe(true);
     } finally {
       f.close();
     }
