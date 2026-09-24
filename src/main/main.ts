@@ -9,6 +9,7 @@ import type { AgentId } from "../shared/contracts";
 import { createDispatcher, registerIpc } from "./ipc";
 import { DesktopServices, LaunchctlPlatform, MemoryStartupPlatform } from "./services";
 import { createWindow, trustedRenderer } from "./window";
+import { FixtureRepositoryProvider } from "./fixture";
 
 let window: BrowserWindow | null = null;
 let services: DesktopServices | null = null;
@@ -45,7 +46,7 @@ app.whenReady().then(() => {
     process.execPath,
     fixtureHome ? new MemoryStartupPlatform() : new LaunchctlPlatform(),
     {
-      permission: () => services?.registry.getSettings()?.notificationsEnabled && Notification.isSupported() ? "granted" : "denied",
+      permission: () => !fixtureHome && services?.registry.getSettings()?.notificationsEnabled && Notification.isSupported() ? "granted" : "denied",
       show: ({ title, body, click }) => {
         const notification = new Notification({ title, body });
         notification.on("click", click);
@@ -54,6 +55,7 @@ app.whenReady().then(() => {
     },
     (route) => { window?.show(); window?.webContents.send("desktop:navigate", route); },
     runners,
+    fixtureHome ? (registry) => new FixtureRepositoryProvider(registry, roots) : undefined,
   );
   registerIpc(ipcMain, createDispatcher(services, trustedRenderer));
   window = createWindow();
@@ -69,5 +71,5 @@ app.on("activate", () => {
   else if (app.isReady()) window = createWindow();
 });
 
-app.on("before-quit", () => { quitting = true; services?.close(); });
+app.on("before-quit", () => { quitting = true; services?.previews.cancelPending(); services?.close(); });
 app.on("window-all-closed", () => { if (process.platform !== "darwin") app.quit(); });

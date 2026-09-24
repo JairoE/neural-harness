@@ -12,7 +12,7 @@ export function Settings({ snapshot, client, pending, run }: Props) {
         {snapshot.startup.error && <p className="notice" role="status">{snapshot.startup.error}</p>}
         <label className="toggle-row"><input aria-label="New skill notifications" type="checkbox" checked={snapshot.notificationsEnabled} disabled={pending !== null} onChange={(event) => void save({ startupEnabled: snapshot.startup.enabled, notificationsEnabled: event.target.checked })} /><span><strong>New skill notifications</strong><small>Routine updates stay quiet</small></span></label>
       </section>
-      <section className="panel"><h2>Local data</h2><p>Skill Manager keeps sources, comparisons, activity, and recovery history on this Mac.</p><button className="quiet" disabled={pending !== null} onClick={() => void run("scan", async () => ({ ...snapshot, entries: await client.scan() }))}>Scan global skills</button></section>
+      <section className="panel"><h2>Local data</h2><p>Skill Manager keeps sources, comparisons, activity, and recovery history on this Mac.</p><div className="actions"><button className="quiet" disabled={pending !== null} onClick={() => void run("scan", async () => ({ ...snapshot, entries: await client.scan() }))}>Scan global skills</button><button disabled={pending !== null} onClick={() => void run("updates", () => client.checkUpdates())}>Check for updates</button></div></section>
     </div>
   </section>;
 }

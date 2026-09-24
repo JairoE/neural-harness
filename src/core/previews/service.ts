@@ -47,6 +47,9 @@ export class PreviewService {
         new AppError("cancelled", "Comparison cancelled"),
       );
   }
+  cancelPending() {
+    if (this.active) this.cancel(this.active.id);
+  }
   private inspect(request: PreviewRequest): InspectedPackage {
     const skill = this.registry.getSkill(request.skillKey),
       revision = this.registry.getRevision(request.revisionId);

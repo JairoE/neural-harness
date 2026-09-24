@@ -12,7 +12,7 @@ import { Registry } from "../core/storage/registry";
 import { GitHubRepositoryProvider, fetchTransport } from "../core/repositories/github";
 import { UpdateScheduler } from "../core/updates/scheduler";
 import { UpdateService } from "../core/updates/service";
-import { AppError, type AgentId, type DetectedEntry, type Settings } from "../shared/contracts";
+import { AppError, type AgentId, type DetectedEntry, type RepositoryProvider, type Settings } from "../shared/contracts";
 import type { DashboardSnapshot, PreviewView, RepositoryDetailView, RepositoryView, SetupEntryView, SetupSelection } from "../shared/desktop";
 import { StartupService, type StartupPlatform } from "./startup";
 import { NotificationService, type NotificationPlatform, type NotificationRoute } from "./notifications";
@@ -62,8 +62,9 @@ export class DesktopServices implements DesktopCommandServices {
   readonly startup: StartupService;
   readonly scheduler: UpdateScheduler;
   readonly previews: PreviewService;
-  readonly provider: GitHubRepositoryProvider;
+  readonly provider: RepositoryProvider;
   readonly catalog: CatalogService;
+  readonly updates: UpdateService;
   private mapped = new Map<string, { sourceId: string; skillPath: string }>();
   private startupError?: string;
   private cachedPreviews = new Set<string>();
@@ -75,6 +76,7 @@ export class DesktopServices implements DesktopCommandServices {
     notificationPlatform?: NotificationPlatform,
     navigate: (route: NotificationRoute) => void = () => undefined,
     previewRunners?: Record<AgentId, PreviewRunner>,
+    providerFactory?: (registry: Registry) => RepositoryProvider,
   ) {
     this.registry = new Registry(roots);
     this.installations = new InstallationService(this.registry, roots);
@@ -85,14 +87,14 @@ export class DesktopServices implements DesktopCommandServices {
     this.startup = new StartupService(this.registry, roots, executable, platform);
     if (!this.registry.getSettings()) this.registry.saveSettings(defaults);
     const clock = { now: Date.now };
-    this.provider = new GitHubRepositoryProvider(this.registry, roots, fetchTransport, clock);
+    this.provider = providerFactory?.(this.registry) ?? new GitHubRepositoryProvider(this.registry, roots, fetchTransport, clock);
     this.catalog = new CatalogService(this.registry, roots);
     this.previews = new PreviewService(this.registry, previewRunners ?? {
       codex: unavailableRunner("Codex preview executable is not configured"),
       "claude-code": unavailableRunner("Claude Code preview executable is not configured"),
     }, clock);
-    const updates = new UpdateService(this.registry, this.provider, this.catalog, this.installations, clock, this.activity);
-    this.scheduler = new UpdateScheduler(this.registry, updates, clock);
+    this.updates = new UpdateService(this.registry, this.provider, this.catalog, this.installations, clock, this.activity);
+    this.scheduler = new UpdateScheduler(this.registry, this.updates, clock);
   }
 
   private async entries() {
@@ -180,6 +182,7 @@ export class DesktopServices implements DesktopCommandServices {
     await this.setStartup(input.startupEnabled);
     return this.bootstrap();
   }
+  async checkUpdates() { await this.updates.check(); return this.bootstrap(); }
 
   private repository(sourceId: string): RepositoryView {
     const source = this.registry.getSource(sourceId);
@@ -192,7 +195,7 @@ export class DesktopServices implements DesktopCommandServices {
       url: source.canonicalUrl,
       topics: source.topics ?? [],
       archived: source.archived ?? false,
-      followed: source.catalogBaseline ?? false,
+      followed: source.notifyNewSkills,
     };
   }
 
@@ -229,6 +232,12 @@ export class DesktopServices implements DesktopCommandServices {
     const snapshot = await this.provider.snapshot(source.id);
     await this.catalog.index(snapshot.revision.id);
     return this.repositoryDetail(source.id, snapshot.revision.id);
+  }
+
+  async getSkill(skillKey: string) {
+    const skill = this.registry.getSkill(skillKey);
+    if (!skill) throw new AppError("not_found", "Skill not found");
+    return this.repositoryDetail(skill.sourceId);
   }
 
   async followSource(sourceId: string, notifyNewSkills: boolean) {

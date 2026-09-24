@@ -35,8 +35,10 @@ const commands = {
   savePreferences: z
     .object({ startupEnabled: z.boolean(), notificationsEnabled: z.boolean() })
     .strict(),
+  checkUpdates: z.undefined(),
   searchRepositories: z.object({ query: z.string().trim().min(1).max(256), cursor: z.string().regex(/^[1-9]\d{0,3}$/).optional() }).strict(),
   inspectRepository: z.object({ url: repositoryUrlSchema }).strict(),
+  getSkill: z.object({ skillKey: id }).strict(),
   followSource: z.object({ sourceId: id, notifyNewSkills: z.boolean() }).strict(),
   installSkill: z.object({ skillKey: id, agents: z.array(agentSchema).min(1).max(2) }).strict(),
   removeSkill: z.object({ skillKey: id, agents: z.array(agentSchema).min(1).max(2) }).strict(),
@@ -67,8 +69,10 @@ export interface DesktopCommandServices {
     startupEnabled: boolean;
     notificationsEnabled: boolean;
   }): Promise<DashboardSnapshot>;
+  checkUpdates(): Promise<DashboardSnapshot>;
   searchRepositories(input: { query: string; cursor?: string }): Promise<unknown>;
   inspectRepository(url: string): Promise<unknown>;
+  getSkill(skillKey: string): Promise<unknown>;
   followSource(sourceId: string, notifyNewSkills: boolean): Promise<unknown>;
   installSkill(skillKey: string, agents: Array<"codex" | "claude-code">): Promise<DashboardSnapshot>;
   removeSkill(skillKey: string, agents: Array<"codex" | "claude-code">): Promise<DashboardSnapshot>;
@@ -113,8 +117,10 @@ export function createDispatcher(
       }
       case "markActivityRead": return services.markActivityRead((checked.data as { eventIds: string[] }).eventIds);
       case "savePreferences": return services.savePreferences(checked.data as { startupEnabled: boolean; notificationsEnabled: boolean });
+      case "checkUpdates": return services.checkUpdates();
       case "searchRepositories": return services.searchRepositories(checked.data as { query: string; cursor?: string });
       case "inspectRepository": return services.inspectRepository((checked.data as { url: string }).url);
+      case "getSkill": return services.getSkill((checked.data as { skillKey: string }).skillKey);
       case "followSource": {
         const value = checked.data as { sourceId: string; notifyNewSkills: boolean };
         return services.followSource(value.sourceId, value.notifyNewSkills);

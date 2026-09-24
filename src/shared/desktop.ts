@@ -103,8 +103,10 @@ export interface DesktopClient {
     startupEnabled: boolean;
     notificationsEnabled: boolean;
   }): Promise<DashboardSnapshot>;
+  checkUpdates(): Promise<DashboardSnapshot>;
   searchRepositories(query: string, cursor?: string): Promise<{ repositories: RepositoryView[]; cursor?: string }>;
   inspectRepository(url: string): Promise<RepositoryDetailView>;
+  getSkill(skillKey: string): Promise<RepositoryDetailView>;
   followSource(sourceId: string, notifyNewSkills: boolean): Promise<RepositoryDetailView>;
   installSkill(skillKey: string, agents: AgentId[]): Promise<DashboardSnapshot>;
   removeSkill(skillKey: string, agents: AgentId[]): Promise<DashboardSnapshot>;
