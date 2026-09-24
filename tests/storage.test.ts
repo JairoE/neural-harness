@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
+import { chmodSync, mkdirSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import Database from "better-sqlite3";
 const source = {
   id: "1",
   originalUrl: "https://github.com/a/b",
@@ -31,6 +34,24 @@ const revision = {
   createdAt: 1,
 };
 describe("registry", () => {
+  it("rejects a linked database file before opening its target", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign.sqlite");
+      const external = new Database(foreign);
+      external.exec("CREATE TABLE foreign_marker (id INTEGER)");
+      external.close();
+      chmodSync(foreign, 0o644);
+      mkdirSync(fixture.roots.data, { recursive: true });
+      symlinkSync(foreign, join(fixture.roots.data, "registry.sqlite"));
+      expect(() => new Registry(fixture.roots)).toThrow();
+      const unchanged = new Database(foreign);
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
   it("migrates idempotently and persists relationships across restart", () => {
     const fixture = tempHome();
     let registry = new Registry(fixture.roots);
@@ -169,6 +190,33 @@ describe("registry", () => {
         }),
       ).toThrow();
       expect(registry.listInstallations()).toHaveLength(1);
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("stores only validated relative original backup paths", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({ skillKey: skill.key, activeRevision: revision.id, paused: false, reason: null });
+      const installation = {
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex" as const,
+        destination: "/tmp/dest",
+        expectedTarget: "/tmp/owned",
+        ownershipFingerprint: "hash",
+        originalBackup: "operation-1/original",
+      };
+      for (const originalBackup of ["/tmp/outside", "../outside", "."]) {
+        expect(() => registry.saveInstallation({ ...installation, originalBackup })).toThrow();
+      }
+      registry.saveInstallation(installation);
+      expect(registry.listInstallations()[0]?.originalBackup).toBe("operation-1/original");
     } finally {
       registry.close();
       fixture.cleanup();

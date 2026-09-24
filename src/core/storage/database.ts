@@ -1,10 +1,19 @@
 import Database from "better-sqlite3";
-import { readFileSync, chmodSync } from "node:fs";
+import { readFileSync, chmodSync, lstatSync } from "node:fs";
 import { join } from "node:path";
 import { ensureRoots, type AppRoots } from "../filesystem/roots";
 export function openDatabase(roots: AppRoots) {
   ensureRoots(roots);
   const filename = join(roots.data, "registry.sqlite");
+  for (const path of [filename, `${filename}-wal`, `${filename}-shm`]) {
+    try {
+      const stat = lstatSync(path);
+      if (!stat.isFile() || stat.isSymbolicLink())
+        throw new Error("Database path is not an owned regular file");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    }
+  }
   const db = new Database(filename);
   chmodSync(filename, 0o600);
   db.pragma("foreign_keys = ON");

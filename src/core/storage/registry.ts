@@ -103,6 +103,11 @@ export class Registry {
     return this.one<SkillState>("skill_state", "skill_key", id);
   }
   saveInstallation(v: Installation) {
+    if (v.originalBackup !== null) {
+      if (v.originalBackup === ".")
+        throw new Error("Original backup must name a file inside backup storage");
+      containedPath(this.roots.backups, v.originalBackup);
+    }
     this.db
       .prepare(
         "INSERT INTO installations VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET skill_key=excluded.skill_key,agent_id=excluded.agent_id,destination=excluded.destination,data=excluded.data",
