@@ -36,7 +36,7 @@ function adoptableLink(path: string, roots: AppRoots, proven: boolean) {
   if (!proven) return false;
   try {
     const target = realpathSync(path);
-    const pluginCache = resolve(roots.home, ".codex/plugins/cache");
+    const pluginCache = join(realpathSync(roots.home), ".codex/plugins/cache");
     return !isWithin(pluginCache, target) && lstatSync(target).isDirectory();
   } catch {
     return false;
@@ -69,6 +69,7 @@ export class InstallationDetector {
         const provenance = lock.get(item.name) ?? null;
         let ownership: DetectedEntry["ownership"];
         if (managed) ownership = "managed";
+        else if (installed) ownership = "external";
         else if (stat.isSymbolicLink())
           ownership = adoptableLink(path, this.roots, provenance !== null)
             ? "standalone"
@@ -84,11 +85,15 @@ export class InstallationDetector {
           ownership,
           sourceId: managed
             ? this.registry.getSkill(installed.skillKey)?.sourceId ?? null
-            : provenance?.sourceId ?? null,
+            : ownership === "standalone"
+              ? provenance?.sourceId ?? null
+              : null,
           skillPath: managed
             ? this.registry.getSkill(installed.skillKey)?.path ?? null
-            : provenance?.skillPath ?? null,
-          provenance,
+            : ownership === "standalone"
+              ? provenance?.skillPath ?? null
+              : null,
+          provenance: ownership === "standalone" ? provenance : null,
         });
       }
     }
