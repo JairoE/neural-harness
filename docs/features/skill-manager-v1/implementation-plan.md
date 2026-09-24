@@ -398,28 +398,28 @@ Clock, owned mutation journal.
 **Produces:** UpdateService, due-source scheduler, paused policies, source-change
 events, and shared active-version changes.
 
-- [ ] Write fake-clock tests for just before, exactly at, and after seven days;
+- [x] Write fake-clock tests for just before, exactly at, and after seven days;
   failed checks; startup/wake catch-up; Check now; and overlapping requests.
   Test the 1-hour/6-hour/24-hour retry schedule and a longer provider retry time.
-- [ ] Test changed snapshots, unchanged sources, malformed updates, local edits,
+- [x] Test changed snapshots, unchanged sources, malformed updates, local edits,
   replaced links, one inaccessible destination, removed/moved upstream skill paths,
   rollback with updates paused, and explicit resume.
-- [ ] Test interrupted pointer/database transitions using T06's failure hooks.
+- [x] Test interrupted pointer/database transitions using T06's failure hooks.
   Test initial catalog baseline versus a previously empty source gaining a skill.
-- [ ] Run `npm test -- tests/updates.test.ts tests/recovery.test.ts`.
+- [x] Run `npm test -- tests/updates.test.ts tests/recovery.test.ts`.
   Expect due-time, conflict, propagation, and recovery failures.
-- [ ] Serialize source checks and installation mutations. Validate candidates
+- [x] Serialize source checks and installation mutations. Validate candidates
   and ownership before switching a per-skill active pointer. Verify every owned
   destination and persist the outcome. Leave source last-success time unchanged
   on network/snapshot failure. Record malformed individual skills and blocked
   installations separately from a successful source scan.
-- [ ] Implement rollback and resume against the same journal. Keep removed
+- [x] Implement rollback and resume against the same journal. Keep removed
   upstream versions installed. Emit change records for new skills without
   installing them. Preserve old preview records and mark their mismatch via T02's
   versioned cache contract.
-- [ ] Run focused tests and type check. A valid update must reach both linked
+- [x] Run focused tests and type check. A valid update must reach both linked
   agents; every injected failure must preserve recoverable prior content.
-- [ ] Commit as `feat: update managed skills weekly with conflict recovery`.
+- [x] Commit as `feat: update managed skills weekly with conflict recovery`.
 
 ## T08: Add activity, private diagnostics, and background platform controls
 
