@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T05 is complete; begin T06 installation ownership and recoverable
-adoption on a new short-lived branch stacked on `codex/github-catalog`.
-Current branch: `codex/github-catalog`, stacked on `codex/agent-previews`.
+Current task: T06 is complete; begin T07 weekly updates, conflict detection, and
+rollback on a new short-lived branch stacked on `codex/installation-ownership`.
+Current branch: `codex/installation-ownership`, stacked on `codex/github-catalog`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -24,8 +24,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T03 Codex adapter | Complete | 0.156.1 live pair passed with `gpt-6-astra`; installed 0.148.0 is unsupported and unchanged |
 | T04 Claude adapter and live gate | Complete | 50 deterministic tests and the two-agent live matrix pass; Claude 2.1.270 resolved `claude-sonnet-5` |
 | T05 GitHub and catalog | Complete | 66 cumulative tests; GitHub intake, safe immutable snapshots, recursive catalog, and escaped revision diffs pass |
-| T06 Ownership and recovery | Pending | Begin provenance detection and disposable-home recovery tests |
-| T07 Weekly updates | Pending | Shared pointer and conflict/recovery tests required |
+| T06 Ownership and recovery | Complete | 83 cumulative tests; disposable-home adoption, ownership, imported versions, and interruption recovery pass |
+| T07 Weekly updates | Pending | Begin fake-clock scheduling, shared pointer updates, conflicts, and rollback |
 | T08 Activity and platform | Pending | Fake platform APIs until packaged pilot |
 | T09 Desktop dashboard | Pending | Electron/React service composition |
 | T10 Discovery and preview UI | Pending | Explicit calls only; project instructions only |
@@ -82,6 +82,20 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `391e4e2`: T05 verification and execution-plan checkpoint. PR
   [#4](https://github.com/JairoE/neural-harness/pull/4) is stacked on the preview
   adapter PR.
+- T06: read-only scans classify shared, legacy, unknown, external, system, and
+  plugin-managed entries without rewriting another installer's lockfile. Explicit
+  adoption backs up directories or original symlink metadata, moves both agents
+  through one stable active pointer, and retains unmatched bytes as an imported,
+  paused revision. The mutation journal verifies path ownership before each
+  change, switches version pointers atomically, and restores interrupted work
+  only when filesystem evidence still matches; otherwise it preserves backups
+  and records `needs-attention`.
+- `c4730bb`: read-only global installation and provenance detection.
+- `03e2d86`: selected adoption, shared owned pointers, backups, and removal.
+- `f610c78`: interruption recovery and reviewed upstream acceptance.
+- `4885bd7`: atomic managed pointer replacement and pointer recovery.
+- `a60d4b6`: plugin-managed and replaced links remain external.
+- `6853e2c`: imported revisions remain paused across later destinations.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
