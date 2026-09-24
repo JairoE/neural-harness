@@ -128,6 +128,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `55d67c7`: grouped notifications across multi-repository update jobs.
 - `8bca10c`: strict ownership marker for startup entries.
 - `4fc2ccb`: exact 5 MiB log-rotation verification.
+- `4ce4f67`: T08 verification and execution-plan checkpoint. PR
+  [#7](https://github.com/JairoE/neural-harness/pull/7) is stacked on the weekly
+  updates PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
