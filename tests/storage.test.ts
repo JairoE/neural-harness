@@ -278,6 +278,45 @@ describe("registry", () => {
       fixture.cleanup();
     }
   });
+  it("rejects stored paths that alias an owned storage root", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({ skillKey: skill.key, activeRevision: revision.id, paused: false, reason: null });
+      const installation = {
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex" as const,
+        destination: "/tmp/dest",
+        expectedTarget: "/tmp/owned",
+        ownershipFingerprint: "hash",
+        originalBackup: null,
+      };
+      const operation = {
+        id: "operation-1",
+        kind: "adopt",
+        state: "pending" as const,
+        changes: [{ path: "/tmp/dest", expected: null, target: null, backup: null }],
+        createdAt: 1,
+      };
+      for (const alias of [".", "./", "./.", "a/.."]) {
+        expect(() => registry.saveRevision({ ...revision, id: "r2", snapshotPath: alias })).toThrow();
+        expect(() => registry.saveInstallation({ ...installation, originalBackup: alias })).toThrow();
+        expect(() =>
+          registry.saveOperation({ ...operation, changes: [{ ...operation.changes[0]!, backup: alias }] }),
+        ).toThrow();
+      }
+      expect(registry.getRevision("r2")).toBeUndefined();
+      expect(registry.listInstallations()).toHaveLength(0);
+      expect(registry.listOperations()).toHaveLength(0);
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
   it("stores journal backup paths relative to backup storage", () => {
     const fixture = tempHome();
     const registry = new Registry(fixture.roots);
