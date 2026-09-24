@@ -8,7 +8,7 @@ export function openDatabase(roots: AppRoots) {
   for (const path of [filename, `${filename}-wal`, `${filename}-shm`]) {
     try {
       const stat = lstatSync(path);
-      if (!stat.isFile() || stat.isSymbolicLink())
+      if (!stat.isFile() || stat.isSymbolicLink() || stat.nlink !== 1)
         throw new Error("Database path is not an owned regular file");
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;

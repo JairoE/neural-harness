@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
-import { chmodSync, mkdirSync, symlinkSync } from "node:fs";
+import { chmodSync, linkSync, mkdirSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 const source = {
@@ -44,6 +44,23 @@ describe("registry", () => {
       chmodSync(foreign, 0o644);
       mkdirSync(fixture.roots.data, { recursive: true });
       symlinkSync(foreign, join(fixture.roots.data, "registry.sqlite"));
+      expect(() => new Registry(fixture.roots)).toThrow();
+      const unchanged = new Database(foreign);
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
+  it("rejects a hard-linked database file before changing its target", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign.sqlite");
+      const external = new Database(foreign);
+      external.exec("CREATE TABLE foreign_marker (id INTEGER)");
+      external.close();
+      mkdirSync(fixture.roots.data, { recursive: true });
+      linkSync(foreign, join(fixture.roots.data, "registry.sqlite"));
       expect(() => new Registry(fixture.roots)).toThrow();
       const unchanged = new Database(foreign);
       expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
