@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   existsSync,
   lstatSync,
@@ -64,6 +64,18 @@ function atomicLink(path: string, target: string) {
   symlinkSync(target, path, "dir");
 }
 
+function atomicReplaceLink(path: string, target: string, expected: string) {
+  const temporary = `${path}.skill-manager-${randomUUID()}`;
+  try {
+    symlinkSync(target, temporary, "dir");
+    if (pathIdentity(path) !== expected)
+      throw new AppError("conflict", `Installation changed: ${path}`);
+    renameSync(temporary, path);
+  } finally {
+    rmSync(temporary, { recursive: true, force: true });
+  }
+}
+
 function parsedIdentity(value: string): Identity | undefined {
   try {
     const parsed = JSON.parse(value) as Partial<Identity>;
@@ -116,6 +128,16 @@ export class MutationJournal {
       this.hooks.checkpoint?.("before-backup", change.path);
       if (pathIdentity(change.path) !== change.expected)
         throw new AppError("conflict", `Installation changed: ${change.path}`);
+      if (
+        change.expected !== null &&
+        !change.backup &&
+        change.target !== null
+      ) {
+        this.hooks.checkpoint?.("after-backup", change.path);
+        atomicReplaceLink(change.path, change.target, change.expected);
+        this.hooks.checkpoint?.("after-link", change.path);
+        continue;
+      }
       if (change.expected !== null) {
         if (change.backup) {
           mkdirSync(dirname(change.backup), { recursive: true, mode: 0o700 });
@@ -170,6 +192,17 @@ export class MutationJournal {
             }
             renameSync(change.backup, change.path);
           } else {
+            const identity = change.expected
+              ? parsedIdentity(change.expected)
+              : undefined;
+            if (
+              current !== null &&
+              identity?.kind === "link" &&
+              intended !== null
+            ) {
+              atomicReplaceLink(change.path, identity.value, intended);
+              continue;
+            }
             if (current !== null) {
               if (pathIdentity(change.path) !== intended) {
                 attention = true;
@@ -178,7 +211,6 @@ export class MutationJournal {
               rmSync(change.path, { recursive: true, force: false });
             }
             if (change.expected) {
-              const identity = parsedIdentity(change.expected);
               if (!identity || identity.kind !== "link") {
                 attention = true;
                 continue;

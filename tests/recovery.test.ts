@@ -170,4 +170,42 @@ describe("installation journal recovery", () => {
       f.close();
     }
   });
+
+  it("restores the imported pointer when upstream acceptance stops before commit", async () => {
+    const f = setup();
+    write(join(f.installed, "references/style.md"), "older release");
+    try {
+      const service = new InstallationService(f.registry, f.roots);
+      const selected = (await service.scan()).find(
+        (entry) => entry.path === f.installed,
+      )!;
+      await service.adopt([selected.id], ["codex"]);
+      const imported = f.registry.getSkillState("101:skills/locked")!;
+      expect(imported.paused).toBe(true);
+
+      const interrupted = new InstallationService(f.registry, f.roots, {
+        checkpoint(point) {
+          if (point === "before-database-commit")
+            throw new Error("simulated interruption");
+        },
+      });
+      await expect(
+        interrupted.acceptUpstream("101:skills/locked", "upstream"),
+      ).rejects.toThrow(/simulated interruption/);
+
+      const restarted = f.restart();
+      await restarted.recover();
+      expect(f.registry.getSkillState("101:skills/locked")).toEqual(imported);
+      expect(
+        readFileSync(join(f.installed, "references/style.md"), "utf8"),
+      ).toBe("older release");
+      expect(
+        f.registry
+          .listOperations()
+          .find((operation) => operation.kind === "accept-upstream")?.state,
+      ).toBe("recovered");
+    } finally {
+      f.close();
+    }
+  });
 });
