@@ -51,6 +51,17 @@ function client() {
     acceptUpstream: vi.fn(async () => library),
     markActivityRead: vi.fn(async () => ({ ...library, activity: [{ ...library.activity[0]!, unread: false }] })),
     savePreferences: vi.fn(async () => library),
+    searchRepositories: vi.fn(async () => ({ repositories: [] })),
+    inspectRepository: vi.fn(async () => ({ repository: { id: "1", name: "repo", owner: "owner", description: null, url: "https://github.com/owner/repo", topics: [], archived: false, followed: false }, skills: [] })),
+    followSource: vi.fn(async () => ({ repository: { id: "1", name: "repo", owner: "owner", description: null, url: "https://github.com/owner/repo", topics: [], archived: false, followed: true }, skills: [] })),
+    installSkill: vi.fn(async () => library),
+    removeSkill: vi.fn(async () => library),
+    runPreview: vi.fn(async () => ({ id: "preview-1", cached: false })),
+    waitPreview: vi.fn(async () => ({ id: "preview-1", status: "complete" as const, cached: false, agentId: "codex" as const, actualModel: "model", agentVersion: "1", taskText: "task", baseline: null, treatment: null, reason: null })),
+    cancelPreview: vi.fn(async () => undefined),
+    suggestPrompt: vi.fn(async () => "prompt"),
+    revisionDiff: vi.fn(async () => "diff"),
+    projectInstructions: vi.fn(async () => "instructions"),
   } satisfies DesktopClient;
 }
 

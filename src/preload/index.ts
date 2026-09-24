@@ -13,6 +13,17 @@ const client: DesktopClient = {
   acceptUpstream: (skillKey, revisionId) => invoke("acceptUpstream", { skillKey, revisionId }),
   markActivityRead: (eventIds) => invoke("markActivityRead", { eventIds }),
   savePreferences: (input) => invoke("savePreferences", input),
+  searchRepositories: (query, cursor) => invoke("searchRepositories", { query, cursor }),
+  inspectRepository: (url) => invoke("inspectRepository", { url }),
+  followSource: (sourceId, notifyNewSkills) => invoke("followSource", { sourceId, notifyNewSkills }),
+  installSkill: (skillKey, agents) => invoke("installSkill", { skillKey, agents }),
+  removeSkill: (skillKey, agents) => invoke("removeSkill", { skillKey, agents }),
+  runPreview: (input) => invoke("runPreview", input),
+  waitPreview: (id) => invoke("waitPreview", { id }),
+  cancelPreview: (id) => invoke("cancelPreview", { id }),
+  suggestPrompt: (input) => invoke("suggestPrompt", input),
+  revisionDiff: (skillKey, fromId, toId) => invoke("revisionDiff", { skillKey, fromId, toId }),
+  projectInstructions: (skillKey, revisionId, agentId) => invoke("projectInstructions", { skillKey, revisionId, agentId }),
   onNavigate: (handler) => {
     const listener = (_event: Electron.IpcRendererEvent, route: DesktopRoute) => handler(route);
     ipcRenderer.on("desktop:navigate", listener);
