@@ -239,4 +239,28 @@ describe("registry", () => {
       fixture.cleanup();
     }
   });
+  it("stores journal backup paths relative to backup storage", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      const backup = join(fixture.roots.backups, "operation-1", "original");
+      const operation = {
+        id: "operation-1",
+        kind: "adopt",
+        state: "pending" as const,
+        changes: [{ path: "/tmp/dest", expected: null, target: null, backup }],
+        createdAt: 1,
+      };
+      registry.saveOperation(operation);
+      const row = registry.db.prepare("SELECT data FROM operations WHERE id = ?").get(operation.id) as { data: string };
+      expect(JSON.parse(row.data).changes[0].backup).toBe("operation-1/original");
+      expect(registry.listOperations()[0]?.changes[0]?.backup).toBe(backup);
+      registry.db.prepare("UPDATE operations SET data = ? WHERE id = ?").run(JSON.stringify(operation), operation.id);
+      expect(registry.listOperations()[0]?.changes[0]?.backup).toBe(backup);
+      expect(() => registry.saveOperation({ ...operation, changes: [{ ...operation.changes[0]!, backup: "/tmp/outside" }] })).toThrow();
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
 });
