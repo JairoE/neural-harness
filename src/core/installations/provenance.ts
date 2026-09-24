@@ -39,6 +39,11 @@ function canonicalRepository(value: string) {
   }
 }
 
+function canonicalSource(value: string) {
+  if (!/^[^/\s]+\/[^/\s]+$/.test(value)) return undefined;
+  return `https://github.com/${value}`.toLowerCase();
+}
+
 function normalizedSkillPath(value: string) {
   if (value.includes("\\") || value.includes("\0")) return undefined;
   const normalized = posix.normalize(value.replace(/^\.\//, ""));
@@ -74,7 +79,9 @@ export function readLockProvenance(
   for (const [name, value] of Object.entries(parsed.skills)) {
     const checked = lockEntry.safeParse(value);
     if (!checked.success) continue;
-    const canonical = canonicalRepository(checked.data.sourceUrl);
+    const canonical =
+      canonicalRepository(checked.data.sourceUrl) ??
+      canonicalSource(checked.data.source);
     const source = sources.find(
       (candidate) =>
         canonicalRepository(candidate.originalUrl) === canonical ||

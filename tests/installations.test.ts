@@ -369,6 +369,20 @@ describe("installation ownership", () => {
           "utf8",
         ),
       ).toBe("older release");
+
+      await service.remove("101:skills/locked", ["codex"]);
+      const olderCopy = join(f.roots.home, ".codex/skills/older-copy");
+      skill(olderCopy, "locked");
+      write(join(olderCopy, "references/style.md"), "older release");
+      const copyEntry = (await service.scan()).find(
+        (entry) => entry.path === olderCopy,
+      )!;
+      await service.matchSource(copyEntry.id, "101", "skills/locked");
+      await service.adopt([copyEntry.id], ["codex"]);
+      expect(f.registry.getSkillState("101:skills/locked")).toMatchObject({
+        activeRevision: imported.id,
+        paused: true,
+      });
     } finally {
       f.close();
     }

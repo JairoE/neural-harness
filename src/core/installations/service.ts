@@ -117,7 +117,12 @@ export class InstallationService implements InstallationManager {
   private revisions(sourceId: string) {
     return this.registry
       .listRevisions()
-      .filter((revision) => revision.sourceId === sourceId && revision.valid)
+      .filter(
+        (revision) =>
+          revision.sourceId === sourceId &&
+          revision.origin === "source" &&
+          revision.valid,
+      )
       .sort((a, b) => b.createdAt - a.createdAt);
   }
 
@@ -178,6 +183,20 @@ export class InstallationService implements InstallationManager {
 
   private activeVersion(resolved: ResolvedEntry): ActiveVersion {
     const local = fingerprint(resolved.entry.path);
+    const skillKey = `${resolved.sourceId}:${resolved.skillPath}`;
+    const state = this.registry.getSkillState(skillKey);
+    const active = state
+      ? this.registry.getRevision(state.activeRevision)
+      : undefined;
+    if (active && active.sourceId === resolved.sourceId) {
+      const target = this.skillRoot(active, resolved.skillPath);
+      if (fingerprint(target) === local)
+        return {
+          revision: active,
+          target,
+          paused: state!.paused,
+        };
+    }
     const upstream = this.matchingRevision(
       resolved.sourceId,
       resolved.skillPath,
