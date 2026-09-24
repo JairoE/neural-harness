@@ -34,6 +34,25 @@ const revision = {
   createdAt: 1,
 };
 describe("registry", () => {
+  it("closes a failed migration without changing the existing database mode or journal", () => {
+    const fixture = tempHome();
+    try {
+      mkdirSync(fixture.roots.data, { recursive: true });
+      const filename = join(fixture.roots.data, "registry.sqlite");
+      const invalid = new Database(filename);
+      invalid.exec("CREATE TABLE sources (id TEXT)");
+      invalid.close();
+      chmodSync(filename, 0o644);
+      expect(() => new Registry(fixture.roots)).toThrow(/sources already exists/);
+      expect(statSync(filename).mode & 0o777).toBe(0o644);
+      const unchanged = new Database(filename);
+      expect(unchanged.pragma("journal_mode", { simple: true })).toBe("delete");
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
   it("refuses a newer database without changing its mode or journal", () => {
     const fixture = tempHome();
     try {
