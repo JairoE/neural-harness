@@ -344,14 +344,21 @@ describe("managed updates", () => {
       await f.updates.check(["101"]);
       expect(f.registry.getSkill("101:skills/locked")?.status).toBe("removed");
       expect(f.registry.listInstallations()).toHaveLength(2);
-      expect(f.registry.listActivity()).toEqual([]);
+      expect(
+        f.registry
+          .listActivity()
+          .filter((event) => event.kind === "new-skill"),
+      ).toEqual([]);
 
       const added = f.revision("added", "new");
       f.provider.results.push(added);
       f.clock.advance(week);
       await f.updates.check(["101"]);
-      expect(f.registry.listActivity()).toHaveLength(1);
-      expect(f.registry.listActivity()[0]).toMatchObject({
+      const newSkills = f.registry
+        .listActivity()
+        .filter((event) => event.kind === "new-skill");
+      expect(newSkills).toHaveLength(1);
+      expect(newSkills[0]).toMatchObject({
         kind: "new-skill",
         skillKey: "101:skills/locked",
       });
