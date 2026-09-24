@@ -8,15 +8,27 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: the usable T11 MVP is packaged, installed, and launched. Resume with
-the user-assisted first-run screen, logout/login startup check, notification and
-menu-bar check, and one explicitly selected real standalone-skill pilot.
+Current task: resume PR stack review batch 1 (#1). Six finder rounds ended with
+only one consecutive clean round and B1-05, a narrow SQLite open race, remains
+unresolved. Review details and all seen findings are in
+`docs/reviews/pr-stack-review.md` and `docs/reviews/batch-1.md`. Do not start
+batch 2 until batch 1 converges or its remaining risk receives an explicit
+disposition. The user-assisted T11 login, notification, menu-bar, and selected
+real standalone-skill pilot checks also remain pending separately.
 Current branch: `codex/personal-release`, stacked on `codex/discovery-previews`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
 
 ## Task ledger
+
+Review checkpoint: #1 fixes `3614d9d`, `6eab7a3`, `fe880fc`, and `9af2708`
+were forward-merged through #10. #5 compatibility fix `2ce62c9` keeps backup
+records relative and preserves symlink backups. The final stacked tree passed
+121 deterministic tests and typecheck on 2026-09-24. Ad hoc package signing
+failed on generated Finder metadata in this synced Desktop workspace; package
+verification must be repeated before release approval. The exact next batch is
+batch 1 continuation, PR #1.
 
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
@@ -42,9 +54,11 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
   Claude Code 2.1.270 also completed a bounded baseline/treatment pair through
   native sign-in with resolved model `claude-sonnet-5`. Routine tests use fake
   agents. See `docs/verification/preview-adapters.md`.
-- Available and passing: `npm test`, `npm run typecheck`, `npm run lint`,
-  `npm run build`, `npm run test:e2e`, `npm run package -- --arch=arm64`,
-  `npm run test:packaged`, and the explicit packaged two-agent matrix.
+- The pre-review release checkpoint passed `npm test`, `npm run typecheck`,
+  `npm run lint`, `npm run build`, `npm run test:e2e`,
+  `npm run package -- --arch=arm64`, `npm run test:packaged`, and the explicit
+  packaged two-agent matrix. This review's later build attempt reached signing
+  and failed on generated Finder metadata; see the batch 1 record.
 - The usable MVP is available. Full v1 release verification remains pending until
   the user-assisted pilot checks in `docs/verification/personal-release.md` pass.
 
