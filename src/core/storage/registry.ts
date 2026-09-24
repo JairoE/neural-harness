@@ -12,6 +12,7 @@ import type {
 import type { AppRoots } from "../filesystem/roots";
 import { openDatabase } from "./database";
 import { containedPath } from "../filesystem/paths";
+import { isAbsolute, join, relative } from "node:path";
 type Table =
   | "sources"
   | "skills"
@@ -104,6 +105,11 @@ export class Registry {
     return this.one<SkillState>("skill_state", "skill_key", id);
   }
   saveInstallation(v: Installation) {
+    if (v.originalBackup !== null) {
+      if (v.originalBackup === ".")
+        throw new Error("Original backup must name a file inside backup storage");
+      containedPath(this.roots.backups, v.originalBackup);
+    }
     this.db
       .prepare(
         "INSERT INTO installations VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET skill_key=excluded.skill_key,agent_id=excluded.agent_id,destination=excluded.destination,data=excluded.data",
@@ -114,14 +120,37 @@ export class Registry {
     return this.all<Installation>("installations");
   }
   saveOperation(v: Operation) {
+    const stored = {
+      ...v,
+      changes: v.changes.map((change) => {
+        if (change.backup === null) return change;
+        const backup = isAbsolute(change.backup)
+          ? relative(this.roots.backups, change.backup)
+          : change.backup;
+        if (!backup || backup === ".")
+          throw new Error("Operation backup must name a path inside backup storage");
+        containedPath(this.roots.backups, backup);
+        return { ...change, backup };
+      }),
+    };
     this.db
       .prepare(
         "INSERT INTO operations VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET state=excluded.state,data=excluded.data",
       )
-      .run(v.id, v.state, JSON.stringify(v));
+      .run(v.id, v.state, JSON.stringify(stored));
   }
   listOperations() {
-    return this.all<Operation>("operations");
+    return this.all<Operation>("operations").map((operation) => ({
+      ...operation,
+      changes: operation.changes.map((change) => {
+        if (change.backup === null) return change;
+        const backup = isAbsolute(change.backup)
+          ? relative(this.roots.backups, change.backup)
+          : change.backup;
+        containedPath(this.roots.backups, backup);
+        return { ...change, backup: join(this.roots.backups, backup) };
+      }),
+    }));
   }
   saveActivity(v: Activity) {
     this.db
