@@ -48,6 +48,10 @@ export class UpdateService implements UpdateServiceContract {
   }
 
   private async checkSource(sourceId: string) {
+    await this.installations.serialize(() => this.checkSourceWithinLock(sourceId));
+  }
+
+  private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
     if (!before) return;
     const previouslyValid = new Set(
@@ -125,7 +129,7 @@ export class UpdateService implements UpdateServiceContract {
       }
       if (state.paused || state.activeRevision === revisionId) continue;
       try {
-        await this.installations.update(skillKey, revisionId);
+        await this.installations.updateWithinLock(skillKey, revisionId);
       } catch (error) {
         this.pause(
           skillKey,

@@ -28,6 +28,7 @@ import type { AppRoots } from "../filesystem/roots";
 import type { Registry } from "../storage/registry";
 import { agentDestination } from "./adapters";
 import { InstallationDetector, type ScannedEntry } from "./detection";
+import { operationLock } from "./lock";
 
 interface ResolvedEntry {
   entry: ScannedEntry;
@@ -53,6 +54,7 @@ export class InstallationService implements InstallationManager {
   private detector: InstallationDetector;
   private matches = new Map<string, { sourceId: string; skillPath: string }>();
   private journal: MutationJournal;
+  private lock: ReturnType<typeof operationLock>;
 
   constructor(
     private registry: Registry,
@@ -62,6 +64,7 @@ export class InstallationService implements InstallationManager {
   ) {
     this.detector = new InstallationDetector(registry, roots);
     this.journal = new MutationJournal(registry, roots, hooks);
+    this.lock = operationLock(registry);
   }
 
   scan() {
@@ -251,7 +254,15 @@ export class InstallationService implements InstallationManager {
     }
   }
 
-  async adopt(entryIds: string[], agents: AgentId[]) {
+  serialize<T>(work: () => Promise<T>) {
+    return this.lock.run(work);
+  }
+
+  adopt(entryIds: string[], agents: AgentId[]) {
+    return this.serialize(() => this.adoptUnlocked(entryIds, agents));
+  }
+
+  private async adoptUnlocked(entryIds: string[], agents: AgentId[]) {
     if (!entryIds.length || !agents.length)
       throw new AppError("invalid_input", "Select skills and agents to adopt");
     const resolved = await Promise.all(
@@ -378,7 +389,11 @@ export class InstallationService implements InstallationManager {
     });
   }
 
-  async install(skillKey: string, agents: AgentId[]) {
+  install(skillKey: string, agents: AgentId[]) {
+    return this.serialize(() => this.installUnlocked(skillKey, agents));
+  }
+
+  private async installUnlocked(skillKey: string, agents: AgentId[]) {
     const skill = this.registry.getSkill(skillKey);
     const revision = skill ? this.revisions(skill.sourceId)[0] : undefined;
     if (!skill || skill.status !== "valid" || !revision)
@@ -425,7 +440,11 @@ export class InstallationService implements InstallationManager {
     });
   }
 
-  async remove(skillKey: string, agents: AgentId[]) {
+  remove(skillKey: string, agents: AgentId[]) {
+    return this.serialize(() => this.removeUnlocked(skillKey, agents));
+  }
+
+  private async removeUnlocked(skillKey: string, agents: AgentId[]) {
     const installations = this.registry
       .listInstallations()
       .filter(
@@ -464,14 +483,22 @@ export class InstallationService implements InstallationManager {
     skillKey: string,
     revisionId: string,
   ): Promise<Operation> {
-    return this.switchRevision(skillKey, revisionId, false, "accept-upstream");
+    return this.serialize(() =>
+      this.switchRevision(skillKey, revisionId, false, "accept-upstream"),
+    );
   }
 
   async rollback(skillKey: string, revisionId: string): Promise<Operation> {
-    return this.switchRevision(skillKey, revisionId, true, "rollback");
+    return this.serialize(() =>
+      this.switchRevision(skillKey, revisionId, true, "rollback"),
+    );
   }
 
   async update(skillKey: string, revisionId: string): Promise<Operation> {
+    return this.serialize(() => this.updateWithinLock(skillKey, revisionId));
+  }
+
+  updateWithinLock(skillKey: string, revisionId: string): Promise<Operation> {
     return this.switchRevision(skillKey, revisionId, false, "update");
   }
 
@@ -537,6 +564,8 @@ export class InstallationService implements InstallationManager {
   }
 
   async recover() {
-    this.journal.recoverPending();
+    await this.serialize(async () => {
+      this.journal.recoverPending();
+    });
   }
 }

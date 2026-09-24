@@ -197,6 +197,36 @@ describe("weekly update scheduling", () => {
       f.close();
     }
   });
+
+  it("serializes source checks with installation mutations", async () => {
+    const f = fixture(week);
+    const next = f.revision("next", "next");
+    let release!: () => void;
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    f.provider.results.push(gate.then(() => next));
+    try {
+      const checking = f.updates.check(["101"]);
+      let installed = false;
+      const installing = f.installations
+        .install("101:skills/locked", ["codex"])
+        .then(() => {
+          installed = true;
+        });
+      await Promise.resolve();
+      await Promise.resolve();
+      expect(installed).toBe(false);
+      release();
+      await Promise.all([checking, installing]);
+      expect(installed).toBe(true);
+      expect(f.registry.getSkillState("101:skills/locked")?.activeRevision).toBe(
+        "next",
+      );
+    } finally {
+      f.close();
+    }
+  });
 });
 
 describe("managed updates", () => {
