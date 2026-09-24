@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T08 is complete; begin T09 Electron/React desktop composition,
-onboarding, and installed-skill dashboard on `codex/desktop-dashboard`.
-Current branch: `codex/activity-platform`, stacked on `codex/weekly-updates`.
+Current task: T09 is complete; begin T10 discovery, saved comparisons, and
+project instructions after opening the desktop dashboard PR.
+Current branch: `codex/desktop-dashboard`, stacked on `codex/activity-platform`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -27,7 +27,7 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T06 Ownership and recovery | Complete | 83 cumulative tests; disposable-home adoption, ownership, imported versions, and interruption recovery pass |
 | T07 Weekly updates | Complete | 95 cumulative tests; due scheduling, retry backoff, serialized mutations, conflict pauses, rollback, events, and recovery pass |
 | T08 Activity and platform | Complete | 104 cumulative tests; deduplicated activity, grouped routes, private logs, startup ownership, and lifecycle pass |
-| T09 Desktop dashboard | Pending | Begin Electron/React service composition and onboarding UI |
+| T09 Desktop dashboard | Complete | 107 cumulative tests; arm64 build and fixture-backed desktop setup/navigation journey pass |
 | T10 Discovery and preview UI | Pending | Explicit calls only; project instructions only |
 | T11 Personal release | Pending | Packaged checks, two-agent evidence, user-assisted login check |
 
@@ -39,8 +39,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
   Claude Code 2.1.270 also completed a bounded baseline/treatment pair through
   native sign-in with resolved model `claude-sonnet-5`. Routine tests use fake
   agents. See `docs/verification/preview-adapters.md`.
-- Available and passing: `npm test`, `npm run typecheck`, `npm run lint`.
-  Desktop build and launch are not implemented yet.
+- Available and passing: `npm test`, `npm run typecheck`, `npm run lint`,
+  `npm run build`, and `npm run test:e2e`.
 - Personal release remains incomplete until all PRD acceptance criteria are verified.
 
 ## Commit and PR ledger
@@ -131,6 +131,20 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `4ce4f67`: T08 verification and execution-plan checkpoint. PR
   [#7](https://github.com/JairoE/neural-harness/pull/7) is stacked on the weekly
   updates PR.
+- T09: setup presents detected global skills unchecked, blocks externally owned
+  entries, requires explicit source mapping for unknown origins, and applies the
+  proposed background preferences only when setup completes. The sandboxed
+  renderer receives a narrow validated bridge with no raw filesystem paths.
+  My Skills exposes paused/imported state, reviewed upstream acceptance,
+  rollback, Activity, and actual startup status. The main process composes
+  persistent services, weekly checks, notifications, navigation, and strict
+  HTTPS-only external opening. SQLite migrations are bundled into the app and
+  the native module is rebuilt for arm64. A fixture-backed Electron journey
+  completes setup and navigates My Skills, Activity, and Settings without model
+  calls or real-home writes.
+- `bbd9902`: strict stored-ID desktop command boundary.
+- `81044f0`: accessible setup, library, activity, and settings interface.
+- `4723183`: sandboxed Electron composition, build, and desktop journey.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
