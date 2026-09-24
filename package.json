@@ -2,11 +2,15 @@
   "name": "skill-manager",
   "version": "0.1.0",
   "private": true,
-  "type": "module",
+  "main": ".vite/build/main.js",
   "engines": {
     "node": ">=24.11.0"
   },
   "scripts": {
+    "start": "electron-forge start",
+    "build": "electron-forge package --arch=arm64",
+    "package": "electron-forge make",
+    "test:e2e": "playwright test",
     "test": "vitest run",
     "test:live:previews": "vitest run --config vitest.live.config.ts",
     "typecheck": "tsc --noEmit",

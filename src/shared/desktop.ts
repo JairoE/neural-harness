@@ -39,6 +39,10 @@ export interface SetupSelection {
   notificationsEnabled: boolean;
 }
 
+export type DesktopRoute =
+  | { kind: "skill"; skillKey: string; eventId: string }
+  | { kind: "activity"; eventIds: string[] };
+
 export interface DesktopClient {
   bootstrap(): Promise<DashboardSnapshot>;
   scan(): Promise<SetupEntryView[]>;
@@ -56,4 +60,5 @@ export interface DesktopClient {
     startupEnabled: boolean;
     notificationsEnabled: boolean;
   }): Promise<DashboardSnapshot>;
+  onNavigate?(handler: (route: DesktopRoute) => void): () => void;
 }

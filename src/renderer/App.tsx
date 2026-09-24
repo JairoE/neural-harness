@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DesktopClient } from "../shared/desktop";
 import { useDesktop } from "./hooks/useDesktop";
 import { Activity } from "./screens/Activity";
@@ -11,6 +11,7 @@ type Page = "skills" | "discover" | "activity" | "settings";
 export function App({ client = window.skillManager }: { client?: DesktopClient }) {
   const desktop = useDesktop(client);
   const [page, setPage] = useState<Page>("skills");
+  useEffect(() => client.onNavigate?.((route) => setPage(route.kind === "activity" ? "activity" : "skills")), [client]);
   if (!desktop.snapshot) return <main className="center-state"><div className="brand-mark">S</div><p role="status">{desktop.error ?? "Loading Skill Manager…"}</p>{desktop.error && <button onClick={() => void desktop.load()}>Try again</button>}</main>;
   if (!desktop.snapshot.setupCompleted) return <><Setup snapshot={desktop.snapshot} client={client} pending={desktop.pending} run={desktop.run} />{desktop.error && <div className="toast" role="alert">{desktop.error}</div>}</>;
   const common = { snapshot: desktop.snapshot, client, pending: desktop.pending, run: desktop.run };

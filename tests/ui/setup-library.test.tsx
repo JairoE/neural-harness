@@ -25,7 +25,7 @@ const library: DashboardSnapshot = {
   skills: [{
     key: "repo:1:skills/format-answer",
     name: "format-answer",
-    description: "Formats concise answers",
+    description: "<img src=x onerror=alert(1)> Formats concise answers",
     source: "owner/repository",
     agents: ["codex", "claude-code"],
     activeRevision: "imported:1",
@@ -77,6 +77,8 @@ describe("setup and managed library", () => {
     });
 
     expect(await screen.findByRole("heading", { name: "My Skills" })).toBeVisible();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+    expect(screen.getByText(/<img src=x/)).toBeVisible();
     expect(screen.getByText("Review upstream before updates resume")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Accept upstream" }));
     expect(desktop.acceptUpstream).toHaveBeenCalledWith("repo:1:skills/format-answer", "source:current");
