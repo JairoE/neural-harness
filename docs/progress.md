@@ -145,6 +145,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `bbd9902`: strict stored-ID desktop command boundary.
 - `81044f0`: accessible setup, library, activity, and settings interface.
 - `4723183`: sandboxed Electron composition, build, and desktop journey.
+- `122f0cc`: T09 verification and execution-plan checkpoint. PR
+  [#8](https://github.com/JairoE/neural-harness/pull/8) is stacked on the activity
+  platform PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
