@@ -48,4 +48,51 @@ Recon mapper IDs: `/root/recon_dependencies`, `/root/recon_drift`, `/root/recon_
 - Forward merges preserved published branch history. #2 `df2ba12`, #3 `94c8a65`, #4 `a87fd57` (migration version-guard conflict resolved), #5 `2ce62c9`, #6 `3d9efe1`, #7 `bc71443`, #8 `8c0f554` (packaged SQL import conflict resolved), #9 `a6cf581`, and #10 `df2904e` were local code heads before review documentation. #1 remained `9af2708`. All ten branch pushes succeeded as fast-forwards; GitHub confirmed all ten PRs open with their original base branches and updated heads. No PR was merged.
 - Manual release checks still pending: unlocked setup, user logout/login startup, notification/menu-bar behavior, and one selected real standalone skill pilot. Batch 1 does not approve the product for merge.
 
-Exact next batch: resume batch 1, PR #1. Resolve or explicitly disposition B1-05 and seek two consecutive finder rounds with no new findings on the propagated fixes. Batch 2, PRs #2–3, follows only after batch 1 closes.
+## Second invocation: rounds 7-12
+
+Date: 2026-09-24. PR #1 was open against `main` at `9af2708` on GitHub; the local #1 branch held an unrecorded, unpushed commit `6e3f9e6` from the interrupted prior session. The review re-verified it rather than trusting it. Reviewed #1 heads: `6e3f9e6` (round 7), then `8c487ee` (rounds 8-12). Base `main` was unchanged. Round numbering continues from the first invocation; the six-round cap applies per invocation.
+
+Model routing: Opus 5.5 main loop; finders pinned to Sonnet (medium effort in the Workflow); refuters on the session model at high effort. Workflow was available for rounds 10-12: run ID `wf_5f4bc340-e8e`.
+
+### Confirmed findings and fixes
+
+| ID | Origin | Reproduction and impact | Fix |
+| --- | --- | --- | --- |
+| B1-08 | #1 `src/core/storage/database.ts` | With a conflicting preexisting `sources` table at `user_version` 0, a failed initial migration left `registry.sqlite` at mode 0600, persistently in WAL mode, and with an open native handle. The regression failed on `9af2708` (mode 384 instead of 420); a fresh refuter reproduced mode, WAL header bytes, and 4 leaked descriptors, then saw all cleared on `6e3f9e6`. | `6e3f9e6` checks version, chmods, migrates, and enables WAL only after success; on failure it closes and restores the original mode. |
+| B1-09 | #1 `src/core/storage/registry.ts` | `saveRevision` accepted `snapshotPath` `.`, `./`, `./.`, aliasing the whole snapshot store; installation and journal backups rejected only literal `.`, so `./` aliased the backup root. Confirmed-latent: current producers build `sourceId/commit` or `imported/<uuid>` paths, but the PRD requires validated relative snapshot and backup paths in SQLite. The regression failed before the fix. | `8c487ee` adds `Registry.ownedEntry`, rejecting any stored path that resolves to its owned root. On #5 the stricter `containedEntryPath` backup guards were kept during the merge. |
+
+### Accepted, refuted, and latent candidates
+
+- B1-05 (accepted residual risk): the app data root is created `0700`; exploiting the lstat-to-open swap needs code running as the same user, which can already write `registry.sqlite` and every managed directory directly. The pinned `better-sqlite3` does not expose `SQLITE_OPEN_NOFOLLOW`. No further change in PR #1.
+- B1-10 refuted: `Result<T>`'s error branch is the `AppError` shape, not the class; the plan specifies code/message/retry fields, and IPC structured clone drops class prototypes. Nothing produces `Result<T>` yet.
+- B1-11 refuted: cleanup `chmod` or `close` masking the original error. `close()` cannot throw there; the restore chmod fails only under the accepted B1-05 threat; no caller branches on the message.
+- B1-12 refuted: `listOperations` read path lacks the root-alias guard. No writer in any build produces such a row, and #5 onward reads through `containedEntryPath`.
+- B1-13 latent, not fixed: lexical `relative()` of an absolute backup against a non-canonical backups root rejects a valid path. It fails closed; the only producer joins from `roots.backups`, and the journal bounds check refuses such paths first.
+- B1-14 refuted: `docs/progress.md` "13 tests pass" is the accurate T01 checkpoint at `e0f6f6a`.
+- B1-15 refuted: `saveSkill` stores `Skill.path` unvalidated. The only producer walks a local snapshot, every filesystem consumer uses `containedPath`, and the PRD's validated-path rule covers app-storage paths, not repository-relative skill paths.
+- B1-16 refuted: registry and database validation throw plain `Error` rather than `AppError`. No boundary produces `Result<T>` or reads `.code`; service catchers map non-`AppError` to `io_error` or default retry.
+- B1-17 refuted as a duplicate of B1-08: #10 (`47baf77`) still has pre-fix `openDatabase` because the #10 propagation merge is pending (see below), not because merge `8c0f554` dropped a fix; `8c0f554` predates `6e3f9e6`.
+
+### Rounds
+
+- Round 7 (#1 at `6e3f9e6`): security raised B1-09, correctness raised B1-11, spec raised B1-10; B1-08 (unrecorded prior-session fix) was independently refuted-or-reproduced and confirmed. B1-09 confirmed-latent and fixed in `8c487ee`.
+- Round 8 (`8c487ee` plus propagation merges `2849925`, `7a44ba4`, `9ecbe72`): security raised B1-12, correctness raised B1-13, spec found nothing new.
+- Round 9: security raised B1-15, spec raised B1-14, correctness found nothing new. Both refuted.
+- Round 10 (Workflow): all three finders found nothing new. First dry round.
+- Round 11 (Workflow): B1-16 raised and refuted. Dry count reset.
+- Round 12 (Workflow): B1-17 raised and refuted. Six-round cap reached with only one dry round since the last fresh candidate.
+
+Convergence status: **incomplete**. The loop's rule counts any fresh candidate as non-dry even when refuted. No confirmed finding arose after round 7; rounds 9-12 produced only refuted candidates.
+
+Subagent IDs: round 7 finders `a22ccb2b4a64baff7` (security), `a5c56cda54e83f8eb` (correctness), `a51b3a030e8a294da` (spec); refuters `acb45b0cd8da079eb` (B1-08), `a77f8ba58099e7c69` (B1-09), `a32618520093b536f` (B1-10), `a4ef357c10c89c1c0` (B1-11). Round 8 finders `afa0957f6d7cd4cce`, `a271afe184755f72a`, `a8be03395a435b6c4`; refuters `a47f268e2e92988a2` (B1-12), `a8350824b6f02c991` (B1-13). Round 9 finders `ad0e470786a447ec8`, `ab8a6ed96922fbbe4`, `ab5a2688fcdcfa5a6`; refuters `a63552f1ca53a5cd9` (B1-14), `a12cb66084fbd7a91` (B1-15). Workflow `wf_5f4bc340-e8e`: round 10 finders `ac6d1db3e4bef92d7`, `aaddf0c490cc5262a`, `a9839babe7908e997`; round 11 finders `a3239c78536a061f1`, `a600841fc2ec3772c`, `a850fa19ae4b91b91`, refuter `af523f341d4641538` (B1-16); round 12 finders `a4574ff93b4cf5154`, `a5b130c26118228de`, `a2acdc869829faa7e`, refuter `a2720183eabdbb5be` (B1-17).
+
+### Commands and outcomes
+
+- `npx vitest run tests/storage.test.ts tests/contracts.test.ts` at `6e3f9e6`: 21 passed. The B1-08 regression against `9af2708`'s `database.ts`: failed (mode 384 vs 420), as expected.
+- B1-09 regression before the fix: failed ("expected [Function] to throw"). After `8c487ee`: focused storage and contract tests 22/22; `npm run typecheck`, targeted ESLint, and `git diff --check` passed.
+- Propagation: #2 `2fccd3d`, #3 `2243766`, #4 `79c00e4` (via `2849925`, conflict resolved by placing migrations 001 and 002 inside the new try/catch with WAL after both), #5 `7a44ba4` (conflict resolved keeping `containedEntryPath` backup guards; storage, contracts, installation, and recovery tests 39/39), #6 `0bcbf51`, #7 `a0dadea`, #8 `3d81adb` (via `9ecbe72`, conflict resolved keeping raw SQL imports), #9 `0ffb82a`.
+- Batch-level check on #9 `0ffb82a`: `tsc --noEmit` passed; `vitest run` 121/121 across 19 files. No live adapter check: adapters did not change.
+- Push: `git push` of #1-#9 succeeded as fast-forwards. No PR was merged.
+- Blocked: merging `codex/discovery-previews` into `codex/personal-release` (#10) in the main checkout was denied by the automated permission classifier. #10 therefore lacks `6e3f9e6` and `8c487ee` and its merged descendants. The user must perform or authorize that merge, keeping the `openDatabase` try/catch with WAL after migrations 001-002 and the #8 raw SQL imports, then run `npm test` and `npm run typecheck` on #10 and push.
+
+Exact next batch: after the #10 propagation merge, resume batch 1, PR #1, for a third invocation seeking two consecutive dry finder rounds at `8c487ee` (or the user explicitly accepts the current convergence status). Batch 2, PRs #2–3, follows only after batch 1 closes.

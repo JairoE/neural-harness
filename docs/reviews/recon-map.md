@@ -19,6 +19,8 @@ All ten PRs were open when checked through GitHub CLI. Their local heads matched
 
 Batch 1 propagation refresh: #1 reached `9af2708`, #5 added backup-record compatibility at `2ce62c9`, and the final code tree reached #10 at `df2904e` before review documentation. #4's merge retained migration 002 and moved the newer-version guard ahead of writes; #8's merge retained packaged raw SQL imports. PR base branch names did not change. Recheck remote states and head IDs before the next review invocation.
 
+Second batch 1 refresh: #1 reached `8c487ee` (`6e3f9e6` failed-migration cleanup, `8c487ee` root-alias guard). Pushed heads: #2 `2fccd3d`, #3 `2243766`, #4 `79c00e4`, #5 `7a44ba4`, #6 `0bcbf51`, #7 `a0dadea`, #8 `3d81adb`, #9 `0ffb82a`. #4 and #8 merges keep migrations 001-002 inside the new try/catch with WAL enabled last; #5 keeps its `containedEntryPath` backup guards. #10 is not yet refreshed and remains at its prior head plus review documentation.
+
 ## Load-bearing code and requirements
 
 - T01's named files and tests are in `docs/features/skill-manager-v1/implementation-plan.md` under T01. The PRD's persistent record table and path/storage rules are under "Data and API contract" in `docs/features/skill-manager-v1/PRD.md`.
