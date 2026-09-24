@@ -5,12 +5,15 @@ import { ActivityService } from "../core/activity/service";
 import { CatalogService } from "../core/catalog/service";
 import type { AppRoots } from "../core/filesystem/roots";
 import { InstallationService } from "../core/installations/service";
+import { projectInstructions as createProjectInstructions } from "../core/instructions";
+import { PreviewService } from "../core/previews/service";
+import type { PreviewRecord, PreviewRunner } from "../core/previews/types";
 import { Registry } from "../core/storage/registry";
 import { GitHubRepositoryProvider, fetchTransport } from "../core/repositories/github";
 import { UpdateScheduler } from "../core/updates/scheduler";
 import { UpdateService } from "../core/updates/service";
-import { AppError, type AgentId, type DetectedEntry, type Settings } from "../shared/contracts";
-import type { DashboardSnapshot, SetupEntryView, SetupSelection } from "../shared/desktop";
+import { AppError, type AgentId, type DetectedEntry, type RepositoryProvider, type Settings } from "../shared/contracts";
+import type { DashboardSnapshot, PreviewView, RepositoryDetailView, RepositoryView, SetupEntryView, SetupSelection } from "../shared/desktop";
 import { StartupService, type StartupPlatform } from "./startup";
 import { NotificationService, type NotificationPlatform, type NotificationRoute } from "./notifications";
 import type { DesktopCommandServices } from "./ipc";
@@ -58,8 +61,13 @@ export class DesktopServices implements DesktopCommandServices {
   readonly activity: ActivityService;
   readonly startup: StartupService;
   readonly scheduler: UpdateScheduler;
+  readonly previews: PreviewService;
+  readonly provider: RepositoryProvider;
+  readonly catalog: CatalogService;
+  readonly updates: UpdateService;
   private mapped = new Map<string, { sourceId: string; skillPath: string }>();
   private startupError?: string;
+  private cachedPreviews = new Set<string>();
 
   constructor(
     roots: AppRoots,
@@ -67,6 +75,8 @@ export class DesktopServices implements DesktopCommandServices {
     platform: StartupPlatform,
     notificationPlatform?: NotificationPlatform,
     navigate: (route: NotificationRoute) => void = () => undefined,
+    previewRunners?: Record<AgentId, PreviewRunner>,
+    providerFactory?: (registry: Registry) => RepositoryProvider,
   ) {
     this.registry = new Registry(roots);
     this.installations = new InstallationService(this.registry, roots);
@@ -77,10 +87,14 @@ export class DesktopServices implements DesktopCommandServices {
     this.startup = new StartupService(this.registry, roots, executable, platform);
     if (!this.registry.getSettings()) this.registry.saveSettings(defaults);
     const clock = { now: Date.now };
-    const provider = new GitHubRepositoryProvider(this.registry, roots, fetchTransport, clock);
-    const catalog = new CatalogService(this.registry, roots);
-    const updates = new UpdateService(this.registry, provider, catalog, this.installations, clock, this.activity);
-    this.scheduler = new UpdateScheduler(this.registry, updates, clock);
+    this.provider = providerFactory?.(this.registry) ?? new GitHubRepositoryProvider(this.registry, roots, fetchTransport, clock);
+    this.catalog = new CatalogService(this.registry, roots);
+    this.previews = new PreviewService(this.registry, previewRunners ?? {
+      codex: unavailableRunner("Codex preview executable is not configured"),
+      "claude-code": unavailableRunner("Claude Code preview executable is not configured"),
+    }, clock);
+    this.updates = new UpdateService(this.registry, this.provider, this.catalog, this.installations, clock, this.activity);
+    this.scheduler = new UpdateScheduler(this.registry, this.updates, clock);
   }
 
   private async entries() {
@@ -168,8 +182,125 @@ export class DesktopServices implements DesktopCommandServices {
     await this.setStartup(input.startupEnabled);
     return this.bootstrap();
   }
+  async checkUpdates() { await this.updates.check(); return this.bootstrap(); }
+
+  private repository(sourceId: string): RepositoryView {
+    const source = this.registry.getSource(sourceId);
+    if (!source) throw new AppError("not_found", "Repository source not found");
+    return {
+      id: source.id,
+      name: source.name ?? source.canonicalUrl.split("/").at(-1) ?? source.id,
+      owner: source.owner ?? source.canonicalUrl.split("/").at(-2) ?? "",
+      description: source.description ?? null,
+      url: source.canonicalUrl,
+      topics: source.topics ?? [],
+      archived: source.archived ?? false,
+      followed: source.notifyNewSkills,
+    };
+  }
+
+  async searchRepositories(input: { query: string; cursor?: string }) {
+    const result = await this.provider.search(input.query, input.cursor);
+    return { repositories: result.sources.map((source) => this.repository(source.id)), cursor: result.cursor };
+  }
+
+  private repositoryDetail(sourceId: string, revisionId?: string): RepositoryDetailView {
+    const revision = revisionId
+      ? this.registry.getRevision(revisionId)
+      : this.registry.listRevisions().filter((item) => item.sourceId === sourceId && item.origin === "source" && item.valid).sort((a, b) => b.createdAt - a.createdAt)[0];
+    if (!revision) throw new AppError("not_found", "Repository snapshot not found");
+    const installations = this.registry.listInstallations();
+    return {
+      repository: this.repository(sourceId),
+      skills: this.registry.listSkills().filter((skill) => skill.sourceId === sourceId).map((skill) => ({
+        key: skill.key,
+        sourceId,
+        name: skill.name,
+        description: skill.description,
+        path: skill.path,
+        status: skill.status,
+        reason: skill.reason ?? null,
+        revisionId: revision.id,
+        commit: revision.commit,
+        installedAgents: installations.filter((item) => item.skillKey === skill.key).map((item) => item.agentId),
+      })),
+    };
+  }
+
+  async inspectRepository(url: string) {
+    const source = await this.provider.inspect(url);
+    const snapshot = await this.provider.snapshot(source.id);
+    await this.catalog.index(snapshot.revision.id);
+    return this.repositoryDetail(source.id, snapshot.revision.id);
+  }
+
+  async getSkill(skillKey: string) {
+    const skill = this.registry.getSkill(skillKey);
+    if (!skill) throw new AppError("not_found", "Skill not found");
+    return this.repositoryDetail(skill.sourceId);
+  }
+
+  async followSource(sourceId: string, notifyNewSkills: boolean) {
+    this.catalog.follow(sourceId, notifyNewSkills);
+    return this.repositoryDetail(sourceId);
+  }
+
+  async installSkill(skillKey: string, agents: AgentId[]) { await this.installations.install(skillKey, agents); return this.bootstrap(); }
+  async removeSkill(skillKey: string, agents: AgentId[]) { await this.installations.remove(skillKey, agents); return this.bootstrap(); }
+
+  async runPreview(input: { skillKey: string; revisionId: string; agentId: AgentId; model: string; taskText: string; forceRerun: boolean }) {
+    const result = await this.previews.run(input);
+    if (result.cached) this.cachedPreviews.add(result.id);
+    return result;
+  }
+
+  private previewView(record: PreviewRecord): PreviewView {
+    return {
+      id: record.id,
+      status: record.status,
+      cached: this.cachedPreviews.has(record.id),
+      agentId: record.agentId,
+      actualModel: record.actualModel,
+      agentVersion: record.agentVersion,
+      taskText: record.request.taskText,
+      baseline: record.arms.baseline ?? null,
+      treatment: record.arms.treatment ?? null,
+      reason: record.reason ?? null,
+    };
+  }
+
+  async waitPreview(id: string) { return this.previewView(await this.previews.wait(id)); }
+  async cancelPreview(id: string) { this.previews.cancel(id); }
+  suggestPrompt(input: { skillKey: string; revisionId: string; agentId: AgentId; model: string }) {
+    return this.previews.suggestPrompt({ ...input, taskText: "Suggest a representative task for this skill", forceRerun: false });
+  }
+  revisionDiff(skillKey: string, fromId: string, toId: string) { return this.catalog.compareRevisions(skillKey, fromId, toId); }
+  projectInstructions(skillKey: string, revisionId: string, agentId: AgentId) {
+    const skill = this.registry.getSkill(skillKey);
+    const revision = this.registry.getRevision(revisionId);
+    const source = skill ? this.registry.getSource(skill.sourceId) : undefined;
+    if (!skill || !revision || !source || revision.sourceId !== source.id)
+      throw new AppError("not_found", "Skill revision not found");
+    return Promise.resolve(createProjectInstructions({
+      agentId,
+      repositoryId: source.id,
+      commit: revision.commit,
+      skillPath: skill.path,
+      skillName: skill.name,
+      sourceUrl: source.canonicalUrl,
+      imported: revision.origin === "imported",
+    }));
+  }
 
   async start() { await this.installations.recover(); return this.scheduler.startup(); }
   wake() { return this.scheduler.wake(); }
   close() { this.scheduler.stop(); this.registry.close(); }
+}
+
+function unavailableRunner(reason: string): PreviewRunner {
+  return {
+    probe: async () => ({ available: false, version: "", authenticated: false, resolvedModel: null, capabilities: false, reason }),
+    runArm: async () => { throw new AppError("unsupported", reason); },
+    suggestPrompt: async () => { throw new AppError("unsupported", reason); },
+  };
 }

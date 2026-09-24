@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T09 is complete; begin T10 discovery, saved comparisons, and
-project instructions after opening the desktop dashboard PR.
-Current branch: `codex/desktop-dashboard`, stacked on `codex/activity-platform`.
+Current task: T10 is complete; begin T11 packaged release verification after
+opening the discovery and previews PR.
+Current branch: `codex/discovery-previews`, stacked on `codex/desktop-dashboard`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -28,7 +28,7 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T07 Weekly updates | Complete | 95 cumulative tests; due scheduling, retry backoff, serialized mutations, conflict pauses, rollback, events, and recovery pass |
 | T08 Activity and platform | Complete | 104 cumulative tests; deduplicated activity, grouped routes, private logs, startup ownership, and lifecycle pass |
 | T09 Desktop dashboard | Complete | 107 cumulative tests; arm64 build and fixture-backed desktop setup/navigation journey pass |
-| T10 Discovery and preview UI | Pending | Explicit calls only; project instructions only |
+| T10 Discovery and preview UI | Complete | 112 cumulative tests; explicit fake-agent comparison, install, update alert, project instructions, and rollback desktop journey pass |
 | T11 Personal release | Pending | Packaged checks, two-agent evidence, user-assisted login check |
 
 ## Checks and boundaries
@@ -148,6 +148,19 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `122f0cc`: T09 verification and execution-plan checkpoint. PR
   [#8](https://github.com/JairoE/neural-harness/pull/8) is stacked on the activity
   platform PR.
+- T10: Discover searches public GitHub metadata, inspects immutable repository
+  snapshots before listing skills, displays malformed entries, follows new-skill
+  alerts, and paginates through the validated bridge. Skill Preview never calls
+  a model on open; Suggest, Run, and Rerun are explicit. Saved comparisons show
+  the common task, actual model/version, both escaped outputs, incomplete states,
+  and cache status. Installation remains available independently of preview
+  support. Pure project guidance creates a pinned project copy for either agent
+  and never links to the app's live library. The expanded fixture desktop journey
+  covers search, inspect, follow, fake-agent comparison, two-agent install,
+  project guidance, upstream update, activity notification, and rollback.
+- `f17b06a`: portable, source-attributed project skill instructions.
+- `6ed2d29`: validated discovery, installation, and preview desktop operations.
+- `b6b5ed7`: discovery, comparison, install, update, and rollback interface and journey.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

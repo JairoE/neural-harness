@@ -527,39 +527,39 @@ diagnostic services through the established desktop bridge.
 **Produces:** Discover, full Skill Preview, explicit prompt suggestion/comparison
 actions, source following, installation destinations, and copyable project guidance.
 
-- [ ] Write UI tests for repository search and URL inspection, pagination, empty
+- [x] Write UI tests for repository search and URL inspection, pagination, empty
   and rate-limited states, malformed skills, source following, and source details.
-- [ ] Test that opening a skill and clicking a new-skill notification make zero
+- [x] Test that opening a skill and clicking a new-skill notification make zero
   model calls. Test both agent choices, model overrides, editable suggestions,
   Run/Rerun/Cancel, cached results, stale results, incomplete arms, and install
   availability when preview is unsupported.
-- [ ] Test keyboard navigation between the prompt, agent/model choices, output
+- [x] Test keyboard navigation between the prompt, agent/model choices, output
   panes, and install controls. Ensure status changes are announced without moving
   focus. Render code as text rather than executing it.
-- [ ] Write instructions tests for Codex's project `.agents/skills` and Claude
+- [x] Write instructions tests for Codex's project `.agents/skills` and Claude
   Code's project `.claude/skills`, source/version attribution, support-file
   preservation, and the explicit no-automatic-project-updates explanation.
   Assert that links target a pinned copy inside the project, never the global
   app library, and that source-relative sibling references remain valid.
   Copying instructions must make zero filesystem/service mutation calls.
-- [ ] Run `npm test -- tests/ui/discovery-preview.test.tsx tests/instructions.test.ts`.
+- [x] Run `npm test -- tests/ui/discovery-preview.test.tsx tests/instructions.test.ts`.
   Expect failed interaction, no-usage-on-open, and instructions assertions.
-- [ ] Implement the screens using stored state and explicit action handlers.
+- [x] Implement the screens using stored state and explicit action handlers.
   Display the common task text above both outputs and keep actual agent/model/
   version labels visible. Present activation or capability failures explicitly.
   Reuse the real installation flow rather than creating a preview-only installer.
-- [ ] Generate project instructions from the inspected source and selected
+- [x] Generate project instructions from the inspected source and selected
   revision. Describe copying the complete pinned snapshot into the project's
   `.agent-skill-sources/<repository-id>/<commit>/` directory and making a
   project-relative link from the selected agent's skills directory to the skill
   within that copy. Quote paths and explain existing-name conflicts. No link may
   point to the app's live library. Disable portable-copy instructions for
   unresolved imported revisions. The app provides instructions only.
-- [ ] Extend the desktop journey to search, preview with fake agents, install,
+- [x] Extend the desktop journey to search, preview with fake agents, install,
   simulate an upstream update, follow notification navigation, and roll back.
   Run the focused tests, `npm run test:e2e -- tests/e2e/desktop.spec.ts`,
   and `npm run build`.
-- [ ] Commit as `feat: add repository discovery and saved agent comparisons`.
+- [x] Commit as `feat: add repository discovery and saved agent comparisons`.
 
 ## T11: Verify and package the personal Apple Silicon release
 

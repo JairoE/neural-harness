@@ -51,6 +51,19 @@ function client() {
     acceptUpstream: vi.fn(async () => library),
     markActivityRead: vi.fn(async () => ({ ...library, activity: [{ ...library.activity[0]!, unread: false }] })),
     savePreferences: vi.fn(async () => library),
+    checkUpdates: vi.fn(async () => library),
+    searchRepositories: vi.fn(async () => ({ repositories: [] })),
+    inspectRepository: vi.fn(async () => ({ repository: { id: "1", name: "repo", owner: "owner", description: null, url: "https://github.com/owner/repo", topics: [], archived: false, followed: false }, skills: [] })),
+    getSkill: vi.fn(async () => ({ repository: { id: "1", name: "repo", owner: "owner", description: null, url: "https://github.com/owner/repo", topics: [], archived: false, followed: false }, skills: [] })),
+    followSource: vi.fn(async () => ({ repository: { id: "1", name: "repo", owner: "owner", description: null, url: "https://github.com/owner/repo", topics: [], archived: false, followed: true }, skills: [] })),
+    installSkill: vi.fn(async () => library),
+    removeSkill: vi.fn(async () => library),
+    runPreview: vi.fn(async () => ({ id: "preview-1", cached: false })),
+    waitPreview: vi.fn(async () => ({ id: "preview-1", status: "complete" as const, cached: false, agentId: "codex" as const, actualModel: "model", agentVersion: "1", taskText: "task", baseline: null, treatment: null, reason: null })),
+    cancelPreview: vi.fn(async () => undefined),
+    suggestPrompt: vi.fn(async () => "prompt"),
+    revisionDiff: vi.fn(async () => "diff"),
+    projectInstructions: vi.fn(async () => "instructions"),
   } satisfies DesktopClient;
 }
 
@@ -80,7 +93,8 @@ describe("setup and managed library", () => {
     expect(screen.queryByRole("img")).not.toBeInTheDocument();
     expect(screen.getByText(/<img src=x/)).toBeVisible();
     expect(screen.getByText("Review upstream before updates resume")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: "Accept upstream" }));
+    await user.click(screen.getByRole("button", { name: "Review upstream" }));
+    await user.click(await screen.findByRole("button", { name: "Accept upstream" }));
     expect(desktop.acceptUpstream).toHaveBeenCalledWith("repo:1:skills/format-answer", "source:current");
     await user.click(screen.getByRole("button", { name: "Rollback to Previous" }));
     expect(desktop.rollback).toHaveBeenCalledWith("repo:1:skills/format-answer", "source:previous");
