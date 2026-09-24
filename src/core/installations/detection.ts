@@ -4,9 +4,11 @@ import {
   lstatSync,
   readdirSync,
   readlinkSync,
+  realpathSync,
 } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import type { DetectedEntry } from "../../shared/contracts";
+import { isWithin } from "../filesystem/paths";
 import type { AppRoots } from "../filesystem/roots";
 import type { Registry } from "../storage/registry";
 import { agentSkillRoots } from "./adapters";
@@ -25,6 +27,17 @@ function id(path: string) {
 function sameTarget(path: string, expected: string) {
   try {
     return resolve(join(path, ".."), readlinkSync(path)) === resolve(expected);
+  } catch {
+    return false;
+  }
+}
+
+function adoptableLink(path: string, roots: AppRoots, proven: boolean) {
+  if (!proven) return false;
+  try {
+    const target = realpathSync(path);
+    const pluginCache = resolve(roots.home, ".codex/plugins/cache");
+    return !isWithin(pluginCache, target) && lstatSync(target).isDirectory();
   } catch {
     return false;
   }
@@ -56,7 +69,10 @@ export class InstallationDetector {
         const provenance = lock.get(item.name) ?? null;
         let ownership: DetectedEntry["ownership"];
         if (managed) ownership = "managed";
-        else if (stat.isSymbolicLink()) ownership = "external";
+        else if (stat.isSymbolicLink())
+          ownership = adoptableLink(path, this.roots, provenance !== null)
+            ? "standalone"
+            : "external";
         else if (stat.isDirectory() && provenance) ownership = "standalone";
         else ownership = "unknown-origin";
         entries.push({

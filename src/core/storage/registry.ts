@@ -134,6 +134,12 @@ export class Registry {
   listInstallations() {
     return this.all<Installation>("installations");
   }
+  getInstallation(id: string) {
+    return this.one<Installation>("installations", "id", id);
+  }
+  deleteInstallation(id: string) {
+    this.db.prepare("DELETE FROM installations WHERE id=?").run(id);
+  }
   saveOperation(v: Operation) {
     this.db
       .prepare(
@@ -143,6 +149,9 @@ export class Registry {
   }
   listOperations() {
     return this.all<Operation>("operations");
+  }
+  getOperation(id: string) {
+    return this.one<Operation>("operations", "id", id);
   }
   saveActivity(v: Activity) {
     this.db
