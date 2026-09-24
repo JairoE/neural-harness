@@ -1,6 +1,6 @@
 # Preview adapter verification
 
-Updated: 2026-09-23.
+Updated: 2026-09-24.
 
 ## Release gate status
 
@@ -50,3 +50,12 @@ Claude's evaluator creates a sealed temporary trace directory under the operatin
 system temp root. The adapter accepts only the evaluator's exact
 `e-*/out/trace.jsonl` shape, verifies ownership and size, parses the trace, and
 removes it before returning.
+
+## Packaged composition
+
+The explicit packaged-service check passed on 2026-09-24 using the ad hoc signed
+arm64 app. Codex CLI 0.156.1 again resolved `gpt-6-astra`, and Claude Code 2.1.270
+resolved `claude-sonnet-5`. Both baseline/treatment pairs completed with native
+activation and scoped reference evidence. The fixture home was disposable, no
+skill installation or login item changed, and no report was published. See the
+[personal release record](personal-release.md) for the artifact and full T11 gate.

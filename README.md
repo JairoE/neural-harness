@@ -1,35 +1,60 @@
 # Skill Manager
 
-A planned Mac desktop app for discovering agent skills, managing their global
-installations, and keeping selected skills current across Codex and Claude Code.
+Skill Manager is a personal Apple Silicon Mac app for discovering public agent
+skills, comparing their effect with real Codex or Claude Code responses, and
+managing selected global installations from one local library.
 
-The first version is for personal use on one Apple Silicon Mac. It follows public
-GitHub repositories and offers saved, real comparisons of text and code responses
-with and without a skill, using either agent's existing sign-in.
+## MVP status
 
-## Project status
+The usable MVP is packaged and installed at `~/Applications/Skill Manager.app`.
+It supports setup, read-only installation detection, public GitHub discovery,
+explicit saved comparisons, selected installation for Codex and Claude Code,
+weekly source checks, activity, rollback, recovery, and project-copy guidance.
 
-This repository contains the product requirements and implementation plan.
-Application implementation has not started. There is no runnable app yet.
+The automated release gate passes. The user-assisted logout/login check and the
+pilot adoption of one chosen real standalone skill remain pending, so the full v1
+release verification is not yet marked complete. See the
+[personal release record](docs/verification/personal-release.md).
 
-## Read the plan
+## Run the app
 
+Open `~/Applications/Skill Manager.app` from Finder, or run:
+
+```sh
+open "$HOME/Applications/Skill Manager.app"
+```
+
+On first launch, Skill Manager lists detected skills without selecting them.
+Choose only the standalone skills you want the app to manage. Plugin-managed and
+externally owned entries remain outside its control.
+
+## Build and verify
+
+Use Node.js 24.11 or newer.
+
+```sh
+npm ci
+npm test
+npm run typecheck
+npm run lint
+npm run build
+npm run test:e2e
+npm run package -- --arch=arm64
+npm run test:packaged
+```
+
+The personal ZIP is written to
+`out/make/zip/darwin/arm64/Skill Manager-darwin-arm64-0.1.0.zip`. Packaging
+ad hoc signs the app and verifies the ZIP after a clean extraction. Public
+distribution and Apple notarization are outside this personal release.
+
+## Documentation
+
+- [Operations](docs/operations.md) covers installation, data, startup, recovery,
+  and troubleshooting.
+- [Development](docs/development.md) lists local and live verification commands.
 - [Product PRD](docs/product/PRD.md) records the durable product direction.
-- [V1 feature PRD](docs/features/skill-manager-v1/PRD.md) is the requirements source of truth.
-- [V1 implementation plan](docs/features/skill-manager-v1/implementation-plan.md) defines tasks, interfaces, tests, and commit boundaries.
-- [Architecture decision](docs/adr/0001-local-desktop-and-managed-library.md) records the desktop and installation ownership model.
-- [Repository guidance](AGENTS.md) explains the documentation convention and working rules.
-
-The next step is review of these written artifacts followed by explicit
-authorization to implement. The planning kickoff does not authorize importing or
-changing existing agent installations.
-
-## Documentation convention
-
-Product direction lives in `docs/product/PRD.md`. Independently shippable features
-live under `docs/features/<feature-slug>/`, with a PRD and a linked implementation
-plan. Cross-feature technical decisions live in `docs/adr/`. Superseded material
-belongs in `docs/archive/`.
-
-Start implementation branches with `codex/`. Update the PRD and plan together
-when an accepted requirement changes.
+- [V1 feature PRD](docs/features/skill-manager-v1/PRD.md) owns requirements.
+- [V1 implementation plan](docs/features/skill-manager-v1/implementation-plan.md)
+  owns implementation order and release gates.
+- [Progress](docs/progress.md) is the resumable implementation checkpoint.
