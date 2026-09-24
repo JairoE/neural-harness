@@ -64,6 +64,27 @@ export class Registry {
   listSources() {
     return this.all<Source>("sources");
   }
+  saveRepositorySearch(
+    query: string,
+    page: number,
+    value: { sources: Source[]; cursor?: string },
+  ) {
+    this.db
+      .prepare(
+        "INSERT INTO repository_search_cache VALUES (?,?,?) ON CONFLICT(query,page) DO UPDATE SET data=excluded.data",
+      )
+      .run(query, page, JSON.stringify(value));
+  }
+  getRepositorySearch(query: string, page: number) {
+    const row = this.db
+      .prepare(
+        "SELECT data FROM repository_search_cache WHERE query=? AND page=?",
+      )
+      .get(query, page) as { data: string } | undefined;
+    return row
+      ? (JSON.parse(row.data) as { sources: Source[]; cursor?: string })
+      : undefined;
+  }
   saveSkill(v: Skill) {
     this.db
       .prepare(

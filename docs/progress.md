@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T04 is complete; begin T05 repository discovery and immutable
-catalog snapshots on a new short-lived branch stacked on `codex/agent-previews`.
-Current branch: `codex/agent-previews`, stacked on `codex/preview-coordinator`.
+Current task: T05 is complete; begin T06 installation ownership and recoverable
+adoption on a new short-lived branch stacked on `codex/github-catalog`.
+Current branch: `codex/github-catalog`, stacked on `codex/agent-previews`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -23,8 +23,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T02 Preview coordinator | Complete | 29 cumulative tests; typecheck/lint pass; no live calls |
 | T03 Codex adapter | Complete | 0.156.1 live pair passed with `gpt-6-astra`; installed 0.148.0 is unsupported and unchanged |
 | T04 Claude adapter and live gate | Complete | 50 deterministic tests and the two-agent live matrix pass; Claude 2.1.270 resolved `claude-sonnet-5` |
-| T05 GitHub and catalog | Pending | Start repository search, intake, immutable snapshots, and recursive skill indexing |
-| T06 Ownership and recovery | Pending | Disposable-home tests required |
+| T05 GitHub and catalog | Complete | 66 cumulative tests; GitHub intake, safe immutable snapshots, recursive catalog, and escaped revision diffs pass |
+| T06 Ownership and recovery | Pending | Begin provenance detection and disposable-home recovery tests |
 | T07 Weekly updates | Pending | Shared pointer and conflict/recovery tests required |
 | T08 Activity and platform | Pending | Fake platform APIs until packaged pilot |
 | T09 Desktop dashboard | Pending | Electron/React service composition |
@@ -61,14 +61,24 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - T04 implementation: private app-generated Claude cases, isolated plugin-eval
   arguments, free transcript graders, bounded local trace parsing, explicit
   model/version and activation evidence, no-tool suggestions, and terminal-state
-  handling. The live matrix revalidated Codex but Claude's stripped-environment
-  auth probe returned signed out. Resume by completing Claude Code `/login` and
-  rerunning the exact matrix documented in `docs/verification/preview-adapters.md`.
+  handling. After native Claude sign-in, the live matrix passed for Codex CLI
+  0.156.1 with `gpt-6-astra` and Claude Code 2.1.270 with `claude-sonnet-5`, as
+  recorded in `docs/verification/preview-adapters.md`.
 - `8e85aa7`: isolated Claude preview adapter and deterministic lifecycle tests.
   Draft PR [#3](https://github.com/JairoE/neural-harness/pull/3) contains the
   Codex and Claude adapters.
 - `a01caec`: accept the native evaluator's nullable success fields and sealed,
   privately owned temporary trace; the final two-agent matrix passes.
+- T05: public GitHub search and URL inspection use numeric repository identity,
+  persistent offline results, bounded responses, documented rate-limit backoff,
+  and validated redirect hosts. Commit-pinned archives extract into staging with
+  checksum, size, entry, path, and link checks before immutable finalization.
+  The catalog keeps root, nested, hidden, and malformed skill rows, excludes
+  dependency metadata directories, retains all support files, verifies stored
+  fingerprints, and escapes bounded revision comparisons for display.
+- `b2b9c89`: public GitHub repository search, inspection, paging, and cache.
+- `1f0022e`: commit-resolved archive capture and safe immutable snapshots.
+- `204daa4`: recursive catalog indexing and retained-snapshot comparisons.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

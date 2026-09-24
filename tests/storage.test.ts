@@ -52,7 +52,7 @@ describe("registry", () => {
       expect(registry.getSkill(skill.key)).toEqual(skill);
       expect(registry.getRevision("r1")).toEqual(revision);
       expect(registry.getSkillState(skill.key)?.activeRevision).toBe("r1");
-      expect(registry.schemaVersion()).toBe(1);
+      expect(registry.schemaVersion()).toBe(2);
     } finally {
       registry.close();
       fixture.cleanup();
