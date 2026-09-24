@@ -19,6 +19,8 @@ export interface ManagedSkillView {
   paused: boolean;
   reason: string | null;
   imported: boolean;
+  revisions: Array<{ id: string; label: string }>;
+  upstreamRevision: string | null;
 }
 
 export interface DashboardSnapshot {
@@ -41,6 +43,11 @@ export interface DesktopClient {
   bootstrap(): Promise<DashboardSnapshot>;
   scan(): Promise<SetupEntryView[]>;
   completeSetup(selection: SetupSelection): Promise<DashboardSnapshot>;
+  mapSource(input: {
+    entryId: string;
+    sourceId: string;
+    skillPath: string;
+  }): Promise<DashboardSnapshot>;
   resume(skillKey: string): Promise<DashboardSnapshot>;
   rollback(skillKey: string, revisionId: string): Promise<DashboardSnapshot>;
   acceptUpstream(skillKey: string, revisionId: string): Promise<DashboardSnapshot>;

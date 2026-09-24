@@ -24,6 +24,9 @@ const commands = {
       notificationsEnabled: z.boolean(),
     })
     .strict(),
+  mapSource: z
+    .object({ entryId: id, sourceId: id, skillPath: id })
+    .strict(),
   resume: z.object({ skillKey: id }).strict(),
   rollback: z.object({ skillKey: id, revisionId: id }).strict(),
   acceptUpstream: z.object({ skillKey: id, revisionId: id }).strict(),
@@ -39,6 +42,11 @@ export interface DesktopCommandServices {
   bootstrap(): Promise<DashboardSnapshot>;
   scan(): Promise<unknown>;
   completeSetup(input: SetupSelection): Promise<DashboardSnapshot>;
+  mapSource(input: {
+    entryId: string;
+    sourceId: string;
+    skillPath: string;
+  }): Promise<DashboardSnapshot>;
   resume(skillKey: string): Promise<DashboardSnapshot>;
   rollback(skillKey: string, revisionId: string): Promise<DashboardSnapshot>;
   acceptUpstream(skillKey: string, revisionId: string): Promise<DashboardSnapshot>;
@@ -66,6 +74,11 @@ export function createDispatcher(
       case "bootstrap": return services.bootstrap();
       case "scan": return services.scan();
       case "completeSetup": return services.completeSetup(checked.data as SetupSelection);
+      case "mapSource": return services.mapSource(checked.data as {
+        entryId: string;
+        sourceId: string;
+        skillPath: string;
+      });
       case "resume": return services.resume((checked.data as { skillKey: string }).skillKey);
       case "rollback": {
         const value = checked.data as { skillKey: string; revisionId: string };

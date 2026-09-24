@@ -14,6 +14,7 @@ function fixture() {
     bootstrap: vi.fn(async () => snapshot),
     scan: vi.fn(async () => []),
     completeSetup: vi.fn(async () => snapshot),
+    mapSource: vi.fn(async () => snapshot),
     resume: vi.fn(async () => snapshot),
     rollback: vi.fn(async () => snapshot),
     acceptUpstream: vi.fn(async () => snapshot),
