@@ -1,4 +1,4 @@
-import { isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { lstatSync, realpathSync } from "node:fs";
 import { AppError } from "../../shared/contracts";
 export function isWithin(root: string, path: string) {
@@ -38,4 +38,18 @@ export function containedPath(root: string, child: string): string {
       throw new AppError("invalid_input", "Path escapes its owned root");
   }
   return resolve(current);
+}
+
+// A backup may itself be a symlink. Validate its parent without following the
+// final entry, so the stored path stays inside backup storage.
+export function containedEntryPath(root: string, child: string): string {
+  if (
+    !child ||
+    isAbsolute(child) ||
+    child.includes("\\") ||
+    child.includes("\0") ||
+    child.split("/").some((component) => !component || component === "." || component === "..")
+  )
+    throw new AppError("invalid_input", "Unsafe relative path");
+  return join(containedPath(root, dirname(child)), basename(child));
 }
