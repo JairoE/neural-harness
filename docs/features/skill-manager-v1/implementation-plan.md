@@ -436,28 +436,28 @@ injected platform/filesystem adapters.
 **Produces:** ActivityService, StartupService, notification routing intents,
 menu-bar lifecycle behavior, and bounded private logs.
 
-- [ ] Test deduplicated events across retry/restart, grouped new-skill
+- [x] Test deduplicated events across retry/restart, grouped new-skill
   notifications, initial-baseline suppression, mark-read behavior, notification
   denial, and routine update history without desktop spam.
-- [ ] Test close-window versus Quit, startup registration/disable, a moved app,
+- [x] Test close-window versus Quit, startup registration/disable, a moved app,
   an unknown preexisting LaunchAgent, and wake/start catch-up.
-- [ ] Test that logs redact credential-shaped fields and omit prompt/output
+- [x] Test that logs redact credential-shaped fields and omit prompt/output
   bodies. Write beyond 5 MiB and verify rotation retains at most five log files.
-- [ ] Run `npm test -- tests/activity.test.ts tests/startup.test.ts tests/lifecycle.test.ts tests/logging.test.ts`.
+- [x] Run `npm test -- tests/activity.test.ts tests/startup.test.ts tests/lifecycle.test.ts tests/logging.test.ts`.
   Expect missing event, platform ownership, and privacy behavior.
-- [ ] Persist activity before attempting desktop notifications. Route stored
+- [x] Persist activity before attempting desktop notifications. Route stored
   skill IDs or grouped event IDs into navigation; never treat notification text
   as an executable command or filesystem path.
-- [ ] Generate only the app-owned per-user LaunchAgent, with RunAtLoad and
+- [x] Generate only the app-owned per-user LaunchAgent, with RunAtLoad and
   background startup arguments and no KeepAlive. Register it only after completed
   setup enables the preference. Check registration status instead of assuming
   success. Refuse to overwrite a conflicting unknown entry.
-- [ ] Keep the process active after window close, provide menu-bar Open, Check now,
+- [x] Keep the process active after window close, provide menu-bar Open, Check now,
   and Quit, and stop scheduling when quitting. Avoid blocking the main UI during
   checks. Cancel pending preview work on explicit Quit.
-- [ ] Run focused tests and type check. Platform tests use fake APIs and fixture
+- [x] Run focused tests and type check. Platform tests use fake APIs and fixture
   launch-agent directories; they do not change the user's login settings.
-- [ ] Commit as `feat: add local activity and controllable background checks`.
+- [x] Commit as `feat: add local activity and controllable background checks`.
 
 ## T09: Compose the desktop app, onboarding, and installed-skill dashboard
 
