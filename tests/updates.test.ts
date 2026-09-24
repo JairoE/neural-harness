@@ -8,6 +8,7 @@ import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CatalogService } from "../src/core/catalog/service";
 import { fingerprint } from "../src/core/filesystem/fingerprints";
+import type { JournalHooks } from "../src/core/filesystem/journal";
 import { InstallationService } from "../src/core/installations/service";
 import { UpdateScheduler } from "../src/core/updates/scheduler";
 import { UpdateService } from "../src/core/updates/service";
@@ -47,7 +48,7 @@ class FakeProvider implements RepositoryProvider {
   }
 }
 
-function fixture(now = 0) {
+function fixture(now = 0, hooks: JournalHooks = {}) {
   const home = tempHome();
   const registry = new Registry(home.roots);
   const clock = new FakeClock(now);
@@ -102,7 +103,12 @@ function fixture(now = 0) {
   }
   const old = revision("old", "old");
   const catalog = new CatalogService(registry, home.roots);
-  const installations = new InstallationService(registry, home.roots, {}, () => clock.now());
+  const installations = new InstallationService(
+    registry,
+    home.roots,
+    hooks,
+    () => clock.now(),
+  );
   const updates = new UpdateService(
     registry,
     provider,
@@ -360,6 +366,47 @@ describe("managed updates", () => {
         activeRevision: "next",
         paused: false,
       });
+    } finally {
+      f.close();
+    }
+  });
+
+  it("recovers an interrupted shared-pointer update without exposing the candidate", async () => {
+    let interrupt = false;
+    const f = fixture(week, {
+      checkpoint(point) {
+        if (interrupt && point === "before-database-commit")
+          throw new Error("simulated update interruption");
+      },
+    });
+    try {
+      await f.install();
+      const next = f.revision("next", "new");
+      f.provider.results.push(next);
+      interrupt = true;
+      await f.updates.check(["101"]);
+      expect(
+        f.registry
+          .listOperations()
+          .find((operation) => operation.kind === "update")?.state,
+      ).toBe("pending");
+
+      interrupt = false;
+      await f.updates.recover();
+      expect(
+        f.registry
+          .listOperations()
+          .find((operation) => operation.kind === "update")?.state,
+      ).toBe("recovered");
+      expect(f.registry.getSkillState("101:skills/locked")).toMatchObject({
+        activeRevision: "old",
+        paused: true,
+      });
+      for (const path of [
+        join(f.roots.home, ".agents/skills/locked/references/style.md"),
+        join(f.roots.home, ".claude/skills/locked/references/style.md"),
+      ])
+        expect(readFileSync(path, "utf8")).toBe("old");
     } finally {
       f.close();
     }
