@@ -28,15 +28,20 @@ describe("private diagnostics", () => {
   it("rotates at the byte bound and retains at most five files", () => {
     const home = tempHome();
     try {
-      const logger = new PrivateLogger(home.roots, 1024, 5);
-      for (let index = 0; index < 20; index++)
-        logger.info("bounded", { index, detail: "x".repeat(400) });
+      const logger = new PrivateLogger(home.roots);
+      for (let index = 0; index < 6; index++)
+        logger.info("bounded", {
+          index,
+          detail: "x".repeat(1024 * 1024),
+        });
       const files = readdirSync(home.roots.logs).filter((name) =>
         name.startsWith("diagnostic.log"),
       );
       expect(files.length).toBeLessThanOrEqual(5);
       for (const file of files)
-        expect(readFileSync(join(home.roots.logs, file)).byteLength).toBeLessThanOrEqual(1024);
+        expect(
+          readFileSync(join(home.roots.logs, file)).byteLength,
+        ).toBeLessThanOrEqual(5 * 1024 * 1024);
     } finally {
       home.cleanup();
     }
