@@ -310,28 +310,28 @@ Clock, injected HTTP transport.
 **Produces:** Public GitHub search/inspection, canonical source records, immutable
 snapshot handles, indexed skills, and source/content fingerprints.
 
-- [ ] Write tests for repository/author/topic search, pagination, pasted HTTPS
+- [x] Write tests for repository/author/topic search, pagination, pasted HTTPS
   GitHub URLs, empty results, unauthenticated rate limits, Retry-After, offline
   reads from cache, and canonical-URL changes that retain the same repository ID.
-- [ ] Add fixture archive tests for nested and root SKILL.md, missing name or
+- [x] Add fixture archive tests for nested and root SKILL.md, missing name or
   description, malformed YAML, valid siblings beside invalid skills, support
   files, dot directories, escaping links, and archive path traversal.
   Exclude `.git`, `node_modules`, and `.venv` from skill discovery.
-- [ ] Run `npm test -- tests/github.test.ts tests/catalog.test.ts`.
+- [x] Run `npm test -- tests/github.test.ts tests/catalog.test.ts`.
   Expect metadata, source identity, extraction, and catalog assertions to fail.
-- [ ] Implement GitHub REST repository search/metadata and download source
+- [x] Implement GitHub REST repository search/metadata and download source
   archives pinned to a resolved commit. Validate redirect hosts and repository
   identity. Extract only into a staging directory with checked path/link
   containment, then finalize the snapshot.
-- [ ] Parse definitions as data, retain valid siblings, and preserve the full
+- [x] Parse definitions as data, retain valid siblings, and preserve the full
   source snapshot for relative references. Hash retained contents in stable path
   order. Track installation-driven sources separately from the new-skill
   notification preference so disabling notifications cannot stop updates.
   Implement detail and file/text revision comparison from retained snapshots.
   Tests must show reference-file changes and escape diff content for display.
-- [ ] Run focused tests and type check. Verify no fixture can execute code and
+- [x] Run focused tests and type check. Verify no fixture can execute code and
   no failed fetch is recorded as a successful source check.
-- [ ] Commit as `feat: discover GitHub skills with verified source snapshots`.
+- [x] Commit as `feat: discover GitHub skills with verified source snapshots`.
 
 ## T06: Adopt and manage global installations with recoverable ownership
 
