@@ -7,7 +7,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, join, relative } from "node:path";
 import {
   AppError,
   type AgentId,
@@ -362,6 +362,9 @@ export class InstallationService implements InstallationManager {
             skillPath === plan.item.skillPath &&
             entry.agentId === plan.agentId,
         );
+        const selectedBackup = selected
+          ? backupByEntry.get(selected.entry.id)
+          : undefined;
         const installation: Installation = {
           id: installationId(plan.skillKey, plan.agentId),
           skillKey: plan.skillKey,
@@ -369,8 +372,8 @@ export class InstallationService implements InstallationManager {
           destination: plan.path,
           expectedTarget: pointers.get(plan.skillKey)!,
           ownershipFingerprint: linkIdentity(pointers.get(plan.skillKey)!),
-          originalBackup: selected
-            ? backupByEntry.get(selected.entry.id) ?? null
+          originalBackup: selectedBackup
+            ? relative(this.roots.backups, selectedBackup)
             : null,
         };
         this.registry.saveInstallation(installation);

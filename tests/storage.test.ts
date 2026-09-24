@@ -249,7 +249,7 @@ describe("registry", () => {
         ownershipFingerprint: "hash",
         originalBackup: "operation-1/original",
       };
-      for (const originalBackup of ["/tmp/outside", "../outside", "."]) {
+      for (const originalBackup of ["/tmp/outside", "../outside", ".", "operation-1/.", "operation-1//original"]) {
         expect(() => registry.saveInstallation({ ...installation, originalBackup })).toThrow();
       }
       registry.saveInstallation(installation);

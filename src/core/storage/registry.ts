@@ -11,7 +11,7 @@ import type {
 } from "../../shared/contracts";
 import type { AppRoots } from "../filesystem/roots";
 import { openDatabase } from "./database";
-import { containedPath } from "../filesystem/paths";
+import { containedEntryPath, containedPath } from "../filesystem/paths";
 import { isAbsolute, join, relative } from "node:path";
 type Table =
   | "sources"
@@ -129,7 +129,7 @@ export class Registry {
     if (v.originalBackup !== null) {
       if (v.originalBackup === ".")
         throw new Error("Original backup must name a file inside backup storage");
-      containedPath(this.roots.backups, v.originalBackup);
+      containedEntryPath(this.roots.backups, v.originalBackup);
     }
     this.db
       .prepare(
@@ -156,7 +156,7 @@ export class Registry {
           : change.backup;
         if (!backup || backup === ".")
           throw new Error("Operation backup must name a path inside backup storage");
-        containedPath(this.roots.backups, backup);
+        containedEntryPath(this.roots.backups, backup);
         return { ...change, backup };
       }),
     };
@@ -174,7 +174,7 @@ export class Registry {
         const backup = isAbsolute(change.backup)
           ? relative(this.roots.backups, change.backup)
           : change.backup;
-        containedPath(this.roots.backups, backup);
+        containedEntryPath(this.roots.backups, backup);
         return { ...change, backup: join(this.roots.backups, backup) };
       }),
     }));
