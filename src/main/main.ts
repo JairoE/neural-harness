@@ -10,6 +10,7 @@ import { createDispatcher, registerIpc } from "./ipc";
 import { DesktopServices, LaunchctlPlatform, MemoryStartupPlatform } from "./services";
 import { createWindow, trustedRenderer } from "./window";
 import { FixtureRepositoryProvider } from "./fixture";
+import { resolveAgentExecutable } from "./executables";
 
 let window: BrowserWindow | null = null;
 let services: DesktopServices | null = null;
@@ -35,12 +36,12 @@ app.whenReady().then(() => {
   const home = fixtureHome ? resolve(fixtureHome) : homedir();
   const roots = appRoots(home);
   ensureRoots(roots);
-  const runners: Record<AgentId, PreviewRunner> = fixtureHome
-    ? { codex: fixtureRunner("codex"), "claude-code": fixtureRunner("claude-code") }
-    : {
-        codex: new CodexPreviewRunner(process.env.SKILL_MANAGER_CODEX_PATH ?? "codex", roots),
-        "claude-code": new ClaudePreviewRunner(process.env.SKILL_MANAGER_CLAUDE_PATH ?? "claude", roots),
-      };
+  const fixtureAgentMode = process.env.SKILL_MANAGER_FIXTURE_AGENT_MODE ?? "fake";
+  const runners: Record<AgentId, PreviewRunner> | undefined = fixtureHome && fixtureAgentMode !== "real"
+    ? fixtureAgentMode === "missing"
+      ? { codex: new CodexPreviewRunner("/missing/codex", roots), "claude-code": new ClaudePreviewRunner("/missing/claude", roots) }
+      : { codex: fixtureRunner("codex"), "claude-code": fixtureRunner("claude-code") }
+    : undefined;
   services = new DesktopServices(
     roots,
     process.execPath,
@@ -56,6 +57,13 @@ app.whenReady().then(() => {
     (route) => { window?.show(); window?.webContents.send("desktop:navigate", route); },
     runners,
     fixtureHome ? (registry) => new FixtureRepositoryProvider(registry, roots) : undefined,
+    !fixtureHome || fixtureAgentMode === "real" ? (registry) => {
+      const settings = registry.getSettings()!;
+      const codex = resolveAgentExecutable({ agentId: "codex", home, saved: settings.executables.codex, override: process.env.SKILL_MANAGER_CODEX_PATH });
+      const claude = resolveAgentExecutable({ agentId: "claude-code", home, saved: settings.executables["claude-code"], override: process.env.SKILL_MANAGER_CLAUDE_PATH });
+      registry.saveSettings({ ...settings, executables: { ...settings.executables, codex, "claude-code": claude } });
+      return { codex: new CodexPreviewRunner(codex, roots), "claude-code": new ClaudePreviewRunner(claude, roots) };
+    } : undefined,
   );
   registerIpc(ipcMain, createDispatcher(services, trustedRenderer));
   window = createWindow();

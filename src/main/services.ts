@@ -77,6 +77,7 @@ export class DesktopServices implements DesktopCommandServices {
     navigate: (route: NotificationRoute) => void = () => undefined,
     previewRunners?: Record<AgentId, PreviewRunner>,
     providerFactory?: (registry: Registry) => RepositoryProvider,
+    previewRunnerFactory?: (registry: Registry) => Record<AgentId, PreviewRunner>,
   ) {
     this.registry = new Registry(roots);
     this.installations = new InstallationService(this.registry, roots);
@@ -89,7 +90,7 @@ export class DesktopServices implements DesktopCommandServices {
     const clock = { now: Date.now };
     this.provider = providerFactory?.(this.registry) ?? new GitHubRepositoryProvider(this.registry, roots, fetchTransport, clock);
     this.catalog = new CatalogService(this.registry, roots);
-    this.previews = new PreviewService(this.registry, previewRunners ?? {
+    this.previews = new PreviewService(this.registry, previewRunners ?? previewRunnerFactory?.(this.registry) ?? {
       codex: unavailableRunner("Codex preview executable is not configured"),
       "claude-code": unavailableRunner("Claude Code preview executable is not configured"),
     }, clock);
