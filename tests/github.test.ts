@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { GitHubRepositoryProvider } from "../src/core/repositories/github";
+import { CatalogService } from "../src/core/catalog/service";
 import { Registry } from "../src/core/storage/registry";
 import { FakeClock } from "./helpers/fake-clock";
 import { FakeGitHub, githubRepository } from "./helpers/fake-github";
@@ -229,6 +230,74 @@ describe("immutable GitHub snapshots", () => {
         lastSuccessfulCheck: f.clock.now(),
       });
       expect(f.github.requests[1]?.url).toContain(`/tarball/${sha}`);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("indexes valid and malformed skills from the finalized archive", async () => {
+    const f = fixture();
+    f.registry.saveSource({
+      id: "101",
+      originalUrl: "https://github.com/octo/skill-pack",
+      canonicalUrl: "https://github.com/octo/skill-pack",
+      defaultBranch: "main",
+      notifyNewSkills: true,
+      lastSuccessfulCheck: null,
+      lastCommit: null,
+      nextCheck: null,
+      lastError: null,
+    });
+    const sha = "e".repeat(40);
+    f.github.respond(200, { sha });
+    f.github.respond(
+      200,
+      tarGzip([
+        { path: "octo-skill-pack-e/", type: "directory" },
+        {
+          path: "octo-skill-pack-e/SKILL.md",
+          content: "---\nname: root\ndescription: Root skill\n---\n",
+        },
+        {
+          path: "octo-skill-pack-e/skills/nested/SKILL.md",
+          content: "---\nname: nested\ndescription: Nested skill\n---\n",
+        },
+        {
+          path: "octo-skill-pack-e/skills/nested/references/style.md",
+          content: "support",
+        },
+        {
+          path: "octo-skill-pack-e/.hidden/quiet/SKILL.md",
+          content: "---\nname: quiet\ndescription: Hidden skill\n---\n",
+        },
+        {
+          path: "octo-skill-pack-e/skills/broken/SKILL.md",
+          content: "---\nname: [broken\ndescription: bad\n---\n",
+        },
+        {
+          path: "octo-skill-pack-e/node_modules/ignored/SKILL.md",
+          content: "---\nname: ignored\ndescription: Ignore me\n---\n",
+        },
+      ]),
+      {},
+      `https://codeload.github.com/octo/skill-pack/legacy.tar.gz/${sha}`,
+    );
+    try {
+      const snapshot = await f.provider.snapshot("101");
+      const catalog = new CatalogService(f.registry, f.roots);
+      const skills = await catalog.index(snapshot.revision.id);
+      expect(skills.map(({ path, status }) => [path, status])).toEqual([
+        [".", "valid"],
+        [".hidden/quiet", "valid"],
+        ["skills/broken", "malformed"],
+        ["skills/nested", "valid"],
+      ]);
+      expect(
+        readFileSync(
+          join(snapshot.root, "skills/nested/references/style.md"),
+          "utf8",
+        ),
+      ).toBe("support");
     } finally {
       f.close();
     }
