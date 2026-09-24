@@ -47,16 +47,21 @@ export class UpdateService implements UpdateServiceContract {
   }
 
   private async run(sourceIds: string[]) {
-    for (const sourceId of sourceIds) await this.checkSource(sourceId);
+    const events: Activity[] = [];
+    for (const sourceId of sourceIds)
+      events.push(...(await this.checkSource(sourceId)));
+    this.publish(events);
   }
 
   private async checkSource(sourceId: string) {
-    await this.installations.serialize(() => this.checkSourceWithinLock(sourceId));
+    return this.installations.serialize(() =>
+      this.checkSourceWithinLock(sourceId),
+    );
   }
 
   private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
-    if (!before) return;
+    if (!before) return [];
     const previouslyValid = new Set(
       this.registry
         .listSkills()
@@ -78,8 +83,8 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: 0,
         catalogBaseline: true,
       });
+      const events: Activity[] = [];
       if (before.catalogBaseline) {
-        const events: Activity[] = [];
         for (const skill of indexed)
           if (
             skill.status === "valid" &&
@@ -96,15 +101,11 @@ export class UpdateService implements UpdateServiceContract {
               timestamp: this.clock.now(),
               message: `${skill.name} is now available`,
             });
-        events.push(
-          ...(await this.updateInstallations(sourceId, snapshot.revision.id)),
-        );
-        this.publish(events);
-      } else {
-        this.publish(
-          await this.updateInstallations(sourceId, snapshot.revision.id),
-        );
       }
+      events.push(
+        ...(await this.updateInstallations(sourceId, snapshot.revision.id)),
+      );
+      return events;
     } catch (error) {
       const current = this.registry.getSource(sourceId) ?? before;
       const failures = (current.consecutiveFailures ?? 0) + 1;
@@ -121,7 +122,7 @@ export class UpdateService implements UpdateServiceContract {
         lastError: error instanceof Error ? error.message : "Update failed",
         consecutiveFailures: failures,
       });
-      this.publish([
+      return [
         {
           id: randomUUID(),
           sourceId,
@@ -132,7 +133,7 @@ export class UpdateService implements UpdateServiceContract {
           timestamp: this.clock.now(),
           message: error instanceof Error ? error.message : "Update failed",
         },
-      ]);
+      ];
     }
   }
 

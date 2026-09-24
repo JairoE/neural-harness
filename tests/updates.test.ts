@@ -7,6 +7,7 @@ import {
 import { dirname, join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CatalogService } from "../src/core/catalog/service";
+import { ActivityService } from "../src/core/activity/service";
 import { fingerprint } from "../src/core/filesystem/fingerprints";
 import type { JournalHooks } from "../src/core/filesystem/journal";
 import { InstallationService } from "../src/core/installations/service";
@@ -223,6 +224,65 @@ describe("weekly update scheduling", () => {
       expect(f.registry.getSkillState("101:skills/locked")?.activeRevision).toBe(
         "next",
       );
+    } finally {
+      f.close();
+    }
+  });
+
+  it("publishes one grouped activity batch across repositories", async () => {
+    const f = fixture(week);
+    f.registry.saveSkill({
+      ...f.registry.getSkill("101:skills/locked")!,
+      status: "removed",
+    });
+    f.registry.saveSource({
+      id: "202",
+      originalUrl: "https://github.com/octo/more-skills",
+      canonicalUrl: "https://github.com/octo/more-skills",
+      defaultBranch: "main",
+      notifyNewSkills: true,
+      lastSuccessfulCheck: 0,
+      lastCommit: null,
+      nextCheck: week,
+      lastError: null,
+      catalogBaseline: true,
+    });
+    const root = join(f.roots.snapshots, "second");
+    write(
+      join(root, "skills/two/SKILL.md"),
+      "---\nname: two\ndescription: Second skill\n---\n",
+    );
+    const revision = {
+      id: "second",
+      sourceId: "202",
+      origin: "source" as const,
+      commit: "b".repeat(40),
+      snapshotPath: "second",
+      fingerprint: fingerprint(root),
+      valid: true,
+      createdAt: 2,
+    };
+    f.registry.saveRevision(revision);
+    const batches: string[][] = [];
+    const activity = new ActivityService(f.registry, {
+      notify(events) {
+        batches.push(events.map((event) => event.skillKey!));
+      },
+    });
+    const updates = new UpdateService(
+      f.registry,
+      f.provider,
+      f.catalog,
+      f.installations,
+      f.clock,
+      activity,
+    );
+    f.provider.results.push(f.old, { revision, root, skillPath: "." });
+    try {
+      await updates.check(["101", "202"]);
+      expect(batches).toEqual([
+        ["101:skills/locked", "202:skills/two"],
+      ]);
     } finally {
       f.close();
     }
