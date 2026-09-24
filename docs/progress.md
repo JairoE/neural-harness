@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T06 is complete; begin T07 weekly updates, conflict detection, and
-rollback on a new short-lived branch stacked on `codex/installation-ownership`.
-Current branch: `codex/installation-ownership`, stacked on `codex/github-catalog`.
+Current task: T07 is complete; begin T08 activity, diagnostics, and background
+platform controls on a new branch stacked on `codex/weekly-updates`.
+Current branch: `codex/weekly-updates`, stacked on `codex/installation-ownership`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -25,8 +25,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T04 Claude adapter and live gate | Complete | 50 deterministic tests and the two-agent live matrix pass; Claude 2.1.270 resolved `claude-sonnet-5` |
 | T05 GitHub and catalog | Complete | 66 cumulative tests; GitHub intake, safe immutable snapshots, recursive catalog, and escaped revision diffs pass |
 | T06 Ownership and recovery | Complete | 83 cumulative tests; disposable-home adoption, ownership, imported versions, and interruption recovery pass |
-| T07 Weekly updates | Pending | Begin fake-clock scheduling, shared pointer updates, conflicts, and rollback |
-| T08 Activity and platform | Pending | Fake platform APIs until packaged pilot |
+| T07 Weekly updates | Complete | 95 cumulative tests; due scheduling, retry backoff, serialized mutations, conflict pauses, rollback, events, and recovery pass |
+| T08 Activity and platform | Pending | Begin deduplicated activity, private logging, lifecycle, and fake platform APIs |
 | T09 Desktop dashboard | Pending | Electron/React service composition |
 | T10 Discovery and preview UI | Pending | Explicit calls only; project instructions only |
 | T11 Personal release | Pending | Packaged checks, two-agent evidence, user-assisted login check |
@@ -99,6 +99,18 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `42d8838`: T06 verification and execution-plan checkpoint. PR
   [#5](https://github.com/JairoE/neural-harness/pull/5) is stacked on the GitHub
   catalog PR.
+- T07: source checks run once per in-flight job, become due after seven days,
+  retry after 1, 6, then 24 hours, and honor longer provider limits. Successful
+  candidates update one shared active pointer after verifying stored snapshots
+  and every owned destination. Local edits, replaced or inaccessible links,
+  malformed definitions, and upstream removal preserve the working version and
+  pause that skill. Rollback and reviewed resume use the same journal. Catalog
+  baselines suppress initial noise while later additions create deduplicated
+  activity records without installing them.
+- `fbc0684`: due scheduling, retry state, source checks, and managed updates.
+- `e1bfea7`: interrupted update recovery across the shared pointer.
+- `c984fb4`: catalog inspection establishes the notification baseline.
+- `6e0e21d`: source checks and installation mutations share one operation lock.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

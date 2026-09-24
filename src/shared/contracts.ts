@@ -45,6 +45,8 @@ export interface Source {
   lastCommit: string | null;
   nextCheck: number | null;
   lastError: string | null;
+  consecutiveFailures?: number;
+  catalogBaseline?: boolean;
 }
 export interface Skill {
   key: string;

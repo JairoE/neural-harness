@@ -34,6 +34,7 @@ export class CatalogService implements SkillCatalog {
       throw new AppError("conflict", "Stored snapshot changed unexpectedly");
     const indexed = indexSnapshot(root, revision.sourceId);
     const current = new Set(indexed.map((skill) => skill.key));
+    const source = this.registry.getSource(revision.sourceId);
     this.registry.transaction(() => {
       for (const skill of this.registry
         .listSkills()
@@ -41,6 +42,8 @@ export class CatalogService implements SkillCatalog {
         if (!current.has(skill.key))
           this.registry.saveSkill({ ...skill, status: "removed" });
       indexed.forEach((skill) => this.registry.saveSkill(skill));
+      if (source)
+        this.registry.saveSource({ ...source, catalogBaseline: true });
     });
     return indexed;
   }
