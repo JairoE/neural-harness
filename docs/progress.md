@@ -111,6 +111,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `e1bfea7`: interrupted update recovery across the shared pointer.
 - `c984fb4`: catalog inspection establishes the notification baseline.
 - `6e0e21d`: source checks and installation mutations share one operation lock.
+- `6bbaa45`: T07 verification and execution-plan checkpoint. PR
+  [#6](https://github.com/JairoE/neural-harness/pull/6) is stacked on the
+  installation ownership PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
