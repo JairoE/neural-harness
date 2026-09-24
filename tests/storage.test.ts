@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
-import { chmodSync, linkSync, mkdirSync, symlinkSync } from "node:fs";
+import { chmodSync, linkSync, mkdirSync, statSync, symlinkSync } from "node:fs";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 const source = {
@@ -34,6 +34,26 @@ const revision = {
   createdAt: 1,
 };
 describe("registry", () => {
+  it("refuses a newer database without changing its mode or journal", () => {
+    const fixture = tempHome();
+    try {
+      mkdirSync(fixture.roots.data, { recursive: true });
+      const filename = join(fixture.roots.data, "registry.sqlite");
+      const future = new Database(filename);
+      future.pragma("user_version = 2");
+      expect(future.pragma("journal_mode", { simple: true })).toBe("delete");
+      future.close();
+      chmodSync(filename, 0o644);
+      expect(() => new Registry(fixture.roots)).toThrow("newer Skill Manager version");
+      expect(statSync(filename).mode & 0o777).toBe(0o644);
+      const unchanged = new Database(filename);
+      expect(unchanged.pragma("journal_mode", { simple: true })).toBe("delete");
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(2);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
   it("rejects a linked database file before opening its target", () => {
     const fixture = tempHome();
     try {
