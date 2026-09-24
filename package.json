@@ -11,6 +11,7 @@
     "build": "electron-forge package --arch=arm64",
     "package": "electron-forge make",
     "test:e2e": "playwright test",
+    "test:packaged": "playwright test tests/e2e/packaged.spec.ts",
     "test": "vitest run",
     "test:live:previews": "vitest run --config vitest.live.config.ts",
     "typecheck": "tsc --noEmit",
