@@ -161,6 +161,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `f17b06a`: portable, source-attributed project skill instructions.
 - `6ed2d29`: validated discovery, installation, and preview desktop operations.
 - `b6b5ed7`: discovery, comparison, install, update, and rollback interface and journey.
+- `48f7643`: T10 verification and execution-plan checkpoint. PR
+  [#9](https://github.com/JairoE/neural-harness/pull/9) is stacked on the desktop
+  dashboard PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
