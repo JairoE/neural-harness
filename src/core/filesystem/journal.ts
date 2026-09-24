@@ -5,6 +5,7 @@ import {
   mkdirSync,
   readFileSync,
   readlinkSync,
+  realpathSync,
   renameSync,
   rmSync,
   symlinkSync,
@@ -63,6 +64,17 @@ function atomicLink(path: string, target: string) {
   symlinkSync(target, path, "dir");
 }
 
+function parsedIdentity(value: string): Identity | undefined {
+  try {
+    const parsed = JSON.parse(value) as Partial<Identity>;
+    if (parsed.kind === "link" && typeof parsed.value === "string")
+      return parsed as Identity;
+  } catch {
+    // Recovery only reconstructs links created and recorded by this app.
+  }
+  return undefined;
+}
+
 export class MutationJournal {
   constructor(
     private registry: Registry,
@@ -70,19 +82,29 @@ export class MutationJournal {
     private hooks: JournalHooks = {},
   ) {}
 
+  private validateBounds(change: Operation["changes"][number]) {
+    const path = resolve(change.path);
+    if (!isWithin(resolve(this.roots.home), path))
+      throw new AppError("invalid_input", "Mutation path is outside home");
+    if (
+      change.backup &&
+      !isWithin(resolve(this.roots.backups), resolve(change.backup))
+    )
+      throw new AppError("invalid_input", "Backup path is outside storage");
+    if (
+      change.target &&
+      !isWithin(realpathSync(this.roots.data), realpathSync(change.target))
+    )
+      throw new AppError("invalid_input", "Link target is outside storage");
+  }
+
   private validate(operation: Operation) {
     for (const change of operation.changes) {
+      this.validateBounds(change);
       const path = resolve(change.path);
-      if (!isWithin(resolve(this.roots.home), path))
-        throw new AppError("invalid_input", "Mutation path is outside home");
-      if (
-        change.backup &&
-        !isWithin(resolve(this.roots.backups), resolve(change.backup))
-      )
-        throw new AppError("invalid_input", "Backup path is outside storage");
       if (pathIdentity(path) !== change.expected)
         throw new AppError("conflict", `Installation changed: ${path}`);
-      if (change.backup && existsSync(change.backup))
+      if (change.backup && pathIdentity(change.backup) !== null)
         throw new AppError("conflict", "Backup destination already exists");
     }
   }
@@ -111,5 +133,67 @@ export class MutationJournal {
       this.registry.saveOperation(committed);
     });
     return committed;
+  }
+
+  recoverPending() {
+    const pending = this.registry
+      .listOperations()
+      .filter((operation) => operation.state === "pending");
+    for (const operation of pending) {
+      let attention = false;
+      for (const change of [...operation.changes].reverse()) {
+        try {
+          this.validateBounds(change);
+          const current = pathIdentity(change.path);
+          if (current === change.expected) continue;
+          const intended = change.target ? linkIdentity(change.target) : null;
+          const isIntermediate = change.backup && current === null;
+          if (current !== intended && !isIntermediate) {
+            attention = true;
+            continue;
+          }
+          if (change.backup) {
+            if (pathIdentity(change.backup) !== change.expected) {
+              attention = true;
+              continue;
+            }
+            if (current !== null) {
+              if (pathIdentity(change.path) !== intended) {
+                attention = true;
+                continue;
+              }
+              rmSync(change.path, { recursive: true, force: false });
+            }
+            if (pathIdentity(change.path) !== null) {
+              attention = true;
+              continue;
+            }
+            renameSync(change.backup, change.path);
+          } else {
+            if (current !== null) {
+              if (pathIdentity(change.path) !== intended) {
+                attention = true;
+                continue;
+              }
+              rmSync(change.path, { recursive: true, force: false });
+            }
+            if (change.expected) {
+              const identity = parsedIdentity(change.expected);
+              if (!identity || identity.kind !== "link") {
+                attention = true;
+                continue;
+              }
+              atomicLink(change.path, identity.value);
+            }
+          }
+        } catch {
+          attention = true;
+        }
+      }
+      this.registry.saveOperation({
+        ...operation,
+        state: attention ? "needs-attention" : "recovered",
+      });
+    }
   }
 }

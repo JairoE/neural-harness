@@ -445,14 +445,75 @@ export class InstallationService implements InstallationManager {
     skillKey: string,
     revisionId: string,
   ): Promise<Operation> {
-    void skillKey;
-    void revisionId;
-    throw new AppError("unsupported", "Upstream acceptance is not implemented");
+    return this.switchRevision(skillKey, revisionId, false, "accept-upstream");
   }
 
   async rollback(skillKey: string, revisionId: string): Promise<Operation> {
-    void skillKey;
-    void revisionId;
-    throw new AppError("unsupported", "Rollback is implemented with updates");
+    return this.switchRevision(skillKey, revisionId, true, "rollback");
+  }
+
+  private async switchRevision(
+    skillKey: string,
+    revisionId: string,
+    paused: boolean,
+    kind: "accept-upstream" | "rollback",
+  ) {
+    const skill = this.registry.getSkill(skillKey);
+    const state = this.registry.getSkillState(skillKey);
+    const current = state
+      ? this.registry.getRevision(state.activeRevision)
+      : undefined;
+    const candidate = this.registry.getRevision(revisionId);
+    if (
+      !skill ||
+      !state ||
+      !current ||
+      !candidate ||
+      candidate.sourceId !== skill.sourceId ||
+      !candidate.valid
+    )
+      throw new AppError("not_found", "Managed revision was not found");
+    const currentTarget = this.skillRoot(current, skill.path);
+    const candidateTarget = this.skillRoot(candidate, skill.path);
+    const pointer = this.pointer(skillKey);
+    if (pathIdentity(pointer) !== linkIdentity(currentTarget))
+      throw new AppError("conflict", "Active version pointer changed");
+    const installations = this.registry
+      .listInstallations()
+      .filter((installation) => installation.skillKey === skillKey);
+    if (
+      installations.some(
+        (installation) =>
+          pathIdentity(installation.destination) !==
+          installation.ownershipFingerprint,
+      )
+    )
+      throw new AppError("not_owned", "A managed destination was replaced");
+    const operation: Operation = {
+      id: randomUUID(),
+      kind,
+      state: "pending",
+      changes: [
+        {
+          path: pointer,
+          expected: linkIdentity(currentTarget),
+          target: candidateTarget,
+          backup: null,
+        },
+      ],
+      createdAt: this.now(),
+    };
+    return this.journal.apply(operation, () => {
+      this.registry.saveSkillState({
+        skillKey,
+        activeRevision: revisionId,
+        paused,
+        reason: paused ? "rollback-selected" : null,
+      });
+    });
+  }
+
+  async recover() {
+    this.journal.recoverPending();
   }
 }

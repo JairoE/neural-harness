@@ -6,6 +6,7 @@ import {
   readlinkSync,
   realpathSync,
   symlinkSync,
+  unlinkSync,
   writeFileSync,
 } from "node:fs";
 import { dirname, join } from "node:path";
@@ -389,6 +390,115 @@ describe("installation ownership", () => {
       await service.adopt([selected!.id], ["codex"]);
       expect(f.registry.listInstallations()).toHaveLength(1);
       expect(existsSync(local)).toBe(false);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("refuses an unverified external reference without changing its link", async () => {
+    const f = fixture();
+    f.addRevision("upstream");
+    const target = join(f.roots.home, "external/locked");
+    const link = join(f.roots.home, ".claude/skills/locked");
+    skill(target, "locked");
+    mkdirSync(dirname(link), { recursive: true });
+    symlinkSync(target, link);
+    const service = new InstallationService(f.registry, f.roots);
+    try {
+      const selected = (await service.scan()).find(
+        (entry) => entry.path === link,
+      )!;
+      expect(selected.ownership).toBe("external");
+      await expect(
+        service.adopt([selected.id], ["claude-code"]),
+      ).rejects.toMatchObject({ code: "not_owned" });
+      expect(readlinkSync(link)).toBe(target);
+      expect(f.registry.listOperations()).toEqual([]);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("accepts a reviewed upstream revision only while local and candidate bytes remain unchanged", async () => {
+    const f = fixture();
+    f.addRevision("upstream", "new upstream");
+    const local = join(f.roots.home, ".agents/skills/locked");
+    skill(local, "locked");
+    write(join(local, "references/style.md"), "older release");
+    writeLock(f.roots.home);
+    const service = new InstallationService(f.registry, f.roots);
+    try {
+      const selected = (await service.scan()).find(
+        (entry) => entry.path === local,
+      )!;
+      await service.adopt([selected.id], ["codex", "claude-code"]);
+      const before = f.registry.getSkillState("101:skills/locked")!;
+      expect(before.paused).toBe(true);
+
+      const operation = await service.acceptUpstream(
+        "101:skills/locked",
+        "upstream",
+      );
+      expect(operation.state).toBe("committed");
+      expect(f.registry.getSkillState("101:skills/locked")).toMatchObject({
+        activeRevision: "upstream",
+        paused: false,
+        reason: null,
+      });
+      expect(readFileSync(join(local, "references/style.md"), "utf8")).toBe(
+        "new upstream",
+      );
+      const installations = f.registry.listInstallations();
+      expect(installations).toHaveLength(2);
+      expect(
+        installations.every(
+          (installation) =>
+            readlinkSync(installation.destination) ===
+            installation.expectedTarget,
+        ),
+      ).toBe(true);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("refuses upstream acceptance after local bytes change", async () => {
+    const f = fixture();
+    f.addRevision("upstream", "new upstream");
+    const local = join(f.roots.home, ".agents/skills/locked");
+    skill(local, "locked");
+    write(join(local, "references/style.md"), "older release");
+    writeLock(f.roots.home);
+    const service = new InstallationService(f.registry, f.roots);
+    try {
+      const selected = (await service.scan()).find(
+        (entry) => entry.path === local,
+      )!;
+      await service.adopt([selected.id], ["codex"]);
+      write(join(local, "references/style.md"), "changed after adoption");
+      await expect(
+        service.acceptUpstream("101:skills/locked", "upstream"),
+      ).rejects.toMatchObject({ code: "conflict" });
+      expect(f.registry.getSkillState("101:skills/locked")?.paused).toBe(true);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("refuses to remove a managed destination whose link was replaced", async () => {
+    const f = fixture();
+    f.addRevision("upstream");
+    const service = new InstallationService(f.registry, f.roots);
+    const destination = join(f.roots.home, ".agents/skills/locked");
+    try {
+      await service.install("101:skills/locked", ["codex"]);
+      unlinkSync(destination);
+      writeFileSync(destination, "replaced link");
+      await expect(
+        service.remove("101:skills/locked", ["codex"]),
+      ).rejects.toMatchObject({ code: "not_owned" });
+      expect(readFileSync(destination, "utf8")).toBe("replaced link");
+      expect(f.registry.listInstallations()).toHaveLength(1);
     } finally {
       f.close();
     }
