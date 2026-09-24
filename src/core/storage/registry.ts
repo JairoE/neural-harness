@@ -13,6 +13,7 @@ import type { AppRoots } from "../filesystem/roots";
 import { openDatabase } from "./database";
 import { containedPath } from "../filesystem/paths";
 import { isAbsolute, join, relative } from "node:path";
+import { realpathSync } from "node:fs";
 type Table =
   | "sources"
   | "skills"
@@ -78,8 +79,16 @@ export class Registry {
   listSkills() {
     return this.all<Skill>("skills");
   }
+  private ownedEntry(root: string, path: string, message: string) {
+    if (!path || containedPath(root, path) === realpathSync(root))
+      throw new Error(message);
+  }
   saveRevision(v: Revision) {
-    containedPath(this.roots.snapshots, v.snapshotPath);
+    this.ownedEntry(
+      this.roots.snapshots,
+      v.snapshotPath,
+      "Snapshot path must name a directory inside snapshot storage",
+    );
     this.db
       .prepare("INSERT INTO revisions VALUES (?,?,?)")
       .run(v.id, v.sourceId, JSON.stringify(v));
@@ -105,11 +114,12 @@ export class Registry {
     return this.one<SkillState>("skill_state", "skill_key", id);
   }
   saveInstallation(v: Installation) {
-    if (v.originalBackup !== null) {
-      if (v.originalBackup === ".")
-        throw new Error("Original backup must name a file inside backup storage");
-      containedPath(this.roots.backups, v.originalBackup);
-    }
+    if (v.originalBackup !== null)
+      this.ownedEntry(
+        this.roots.backups,
+        v.originalBackup,
+        "Original backup must name a file inside backup storage",
+      );
     this.db
       .prepare(
         "INSERT INTO installations VALUES (?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET skill_key=excluded.skill_key,agent_id=excluded.agent_id,destination=excluded.destination,data=excluded.data",
@@ -127,9 +137,11 @@ export class Registry {
         const backup = isAbsolute(change.backup)
           ? relative(this.roots.backups, change.backup)
           : change.backup;
-        if (!backup || backup === ".")
-          throw new Error("Operation backup must name a path inside backup storage");
-        containedPath(this.roots.backups, backup);
+        this.ownedEntry(
+          this.roots.backups,
+          backup,
+          "Operation backup must name a path inside backup storage",
+        );
         return { ...change, backup };
       }),
     };
