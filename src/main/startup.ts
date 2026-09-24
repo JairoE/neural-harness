@@ -32,6 +32,7 @@ function plist(executable: string) {
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
 <key>Label</key><string>${label}</string>
+<key>SkillManagerManaged</key><true/>
 <key>ProgramArguments</key><array><string>${xml(executable)}</string><string>--background</string></array>
 <key>RunAtLoad</key><true/>
 </dict></plist>
@@ -53,7 +54,10 @@ export class StartupService implements StartupContract {
   private owned() {
     return (
       existsSync(this.path) &&
-      readFileSync(this.path, "utf8").includes(`<string>${label}</string>`)
+      readFileSync(this.path, "utf8").includes(`<string>${label}</string>`) &&
+      readFileSync(this.path, "utf8").includes(
+        "<key>SkillManagerManaged</key><true/>",
+      )
     );
   }
 

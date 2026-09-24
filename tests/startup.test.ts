@@ -5,7 +5,7 @@ import { StartupService, type StartupPlatform } from "../src/main/startup";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
 
-function fixture(executable = "/Applications/Skill Manager.app/Contents/MacOS/Skill Manager") {
+function fixture(executable?: string) {
   const home = tempHome();
   const registry = new Registry(home.roots);
   registry.saveSettings({
@@ -32,7 +32,16 @@ function fixture(executable = "/Applications/Skill Manager.app/Contents/MacOS/Sk
     ...home,
     registry,
     calls,
-    service: new StartupService(registry, home.roots, executable, platform),
+    service: new StartupService(
+      registry,
+      home.roots,
+      executable ??
+        join(
+          home.roots.home,
+          "Applications/Skill Manager.app/Contents/MacOS/Skill Manager",
+        ),
+      platform,
+    ),
     close() {
       registry.close();
       home.cleanup();
@@ -76,9 +85,9 @@ describe("login startup", () => {
       await moved.setEnabled(true);
       const path = join(f.roots.home, "Library/LaunchAgents/local.skillmanager.plist");
       expect(readFileSync(path, "utf8")).toContain("/Second/Skill Manager");
-      writeFileSync(path, "<plist><string>another.owner</string></plist>");
+      writeFileSync(path, "<plist><string>local.skillmanager</string></plist>");
       await expect(moved.setEnabled(true)).rejects.toMatchObject({ code: "conflict" });
-      expect(readFileSync(path, "utf8")).toContain("another.owner");
+      expect(readFileSync(path, "utf8")).not.toContain("SkillManagerManaged");
     } finally {
       f.close();
     }
