@@ -1,11 +1,13 @@
 import { randomUUID } from "node:crypto";
 import {
   AppError,
+  type Activity,
   type Clock,
   type RepositoryProvider,
   type SkillCatalog,
   type UpdateService as UpdateServiceContract,
 } from "../../shared/contracts";
+import type { ActivityService } from "../activity/service";
 import type { InstallationService } from "../installations/service";
 import type { Registry } from "../storage/registry";
 
@@ -21,6 +23,7 @@ export class UpdateService implements UpdateServiceContract {
     private catalog: SkillCatalog,
     private installations: InstallationService,
     private clock: Clock,
+    private activity?: ActivityService,
   ) {}
 
   async check(sourceIds?: string[]) {
@@ -44,16 +47,21 @@ export class UpdateService implements UpdateServiceContract {
   }
 
   private async run(sourceIds: string[]) {
-    for (const sourceId of sourceIds) await this.checkSource(sourceId);
+    const events: Activity[] = [];
+    for (const sourceId of sourceIds)
+      events.push(...(await this.checkSource(sourceId)));
+    this.publish(events);
   }
 
   private async checkSource(sourceId: string) {
-    await this.installations.serialize(() => this.checkSourceWithinLock(sourceId));
+    return this.installations.serialize(() =>
+      this.checkSourceWithinLock(sourceId),
+    );
   }
 
   private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
-    if (!before) return;
+    if (!before) return [];
     const previouslyValid = new Set(
       this.registry
         .listSkills()
@@ -75,6 +83,7 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: 0,
         catalogBaseline: true,
       });
+      const events: Activity[] = [];
       if (before.catalogBaseline) {
         for (const skill of indexed)
           if (
@@ -82,7 +91,7 @@ export class UpdateService implements UpdateServiceContract {
             !previouslyValid.has(skill.key) &&
             successful.notifyNewSkills
           )
-            this.registry.saveActivity({
+            events.push({
               id: randomUUID(),
               sourceId,
               skillKey: skill.key,
@@ -93,7 +102,10 @@ export class UpdateService implements UpdateServiceContract {
               message: `${skill.name} is now available`,
             });
       }
-      await this.updateInstallations(sourceId, snapshot.revision.id);
+      events.push(
+        ...(await this.updateInstallations(sourceId, snapshot.revision.id)),
+      );
+      return events;
     } catch (error) {
       const current = this.registry.getSource(sourceId) ?? before;
       const failures = (current.consecutiveFailures ?? 0) + 1;
@@ -110,10 +122,23 @@ export class UpdateService implements UpdateServiceContract {
         lastError: error instanceof Error ? error.message : "Update failed",
         consecutiveFailures: failures,
       });
+      return [
+        {
+          id: randomUUID(),
+          sourceId,
+          skillKey: null,
+          kind: "source-failed",
+          changeIdentity: `${sourceId}:source-failed:${before.lastCommit}:${error instanceof Error ? error.message : "failed"}`,
+          unread: true,
+          timestamp: this.clock.now(),
+          message: error instanceof Error ? error.message : "Update failed",
+        },
+      ];
     }
   }
 
   private async updateInstallations(sourceId: string, revisionId: string) {
+    const events: Activity[] = [];
     const keys = new Set(
       this.registry
         .listInstallations()
@@ -125,18 +150,57 @@ export class UpdateService implements UpdateServiceContract {
       if (!skill || skill.sourceId !== sourceId || !state) continue;
       if (skill.status !== "valid") {
         this.pause(skillKey, `${skill.status}-upstream`);
+        events.push({
+          id: randomUUID(),
+          sourceId,
+          skillKey,
+          kind: "skill-blocked",
+          changeIdentity: `${sourceId}:blocked:${skillKey}:${revisionId}:${skill.status}`,
+          unread: true,
+          timestamp: this.clock.now(),
+          message: `${skill.name} is ${skill.status} upstream`,
+        });
         continue;
       }
       if (state.paused || state.activeRevision === revisionId) continue;
       try {
         await this.installations.updateWithinLock(skillKey, revisionId);
+        events.push({
+          id: randomUUID(),
+          sourceId,
+          skillKey,
+          kind: "skill-updated",
+          changeIdentity: `${sourceId}:updated:${skillKey}:${revisionId}`,
+          unread: true,
+          timestamp: this.clock.now(),
+          message: `${skill.name} was updated`,
+        });
       } catch (error) {
         this.pause(
           skillKey,
           error instanceof Error ? error.message : "Update conflict",
         );
+        const message =
+          error instanceof Error ? error.message : "Update conflict";
+        events.push({
+          id: randomUUID(),
+          sourceId,
+          skillKey,
+          kind: "skill-conflict",
+          changeIdentity: `${sourceId}:conflict:${skillKey}:${revisionId}:${message}`,
+          unread: true,
+          timestamp: this.clock.now(),
+          message,
+        });
       }
     }
+    return events;
+  }
+
+  private publish(events: Activity[]) {
+    if (!events.length) return;
+    if (this.activity) this.activity.publishMany(events);
+    else events.forEach((event) => this.registry.saveActivity(event));
   }
 
   pause(skillKey: string, reason = "paused") {

@@ -8,9 +8,9 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T07 is complete; begin T08 activity, diagnostics, and background
-platform controls on a new branch stacked on `codex/weekly-updates`.
-Current branch: `codex/weekly-updates`, stacked on `codex/installation-ownership`.
+Current task: T08 is complete; begin T09 Electron/React desktop composition,
+onboarding, and installed-skill dashboard on `codex/desktop-dashboard`.
+Current branch: `codex/activity-platform`, stacked on `codex/weekly-updates`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -26,8 +26,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T05 GitHub and catalog | Complete | 66 cumulative tests; GitHub intake, safe immutable snapshots, recursive catalog, and escaped revision diffs pass |
 | T06 Ownership and recovery | Complete | 83 cumulative tests; disposable-home adoption, ownership, imported versions, and interruption recovery pass |
 | T07 Weekly updates | Complete | 95 cumulative tests; due scheduling, retry backoff, serialized mutations, conflict pauses, rollback, events, and recovery pass |
-| T08 Activity and platform | Pending | Begin deduplicated activity, private logging, lifecycle, and fake platform APIs |
-| T09 Desktop dashboard | Pending | Electron/React service composition |
+| T08 Activity and platform | Complete | 104 cumulative tests; deduplicated activity, grouped routes, private logs, startup ownership, and lifecycle pass |
+| T09 Desktop dashboard | Pending | Begin Electron/React service composition and onboarding UI |
 | T10 Discovery and preview UI | Pending | Explicit calls only; project instructions only |
 | T11 Personal release | Pending | Packaged checks, two-agent evidence, user-assisted login check |
 
@@ -114,6 +114,20 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `6bbaa45`: T07 verification and execution-plan checkpoint. PR
   [#6](https://github.com/JairoE/neural-harness/pull/6) is stacked on the
   installation ownership PR.
+- T08: persisted activity deduplicates by change identity before any notification
+  attempt. New skills from the same update job are grouped across repositories;
+  stored IDs drive navigation while routine updates remain notification-free.
+  Diagnostics redact credential fields, omit prompt/output content, and retain at
+  most five 5 MiB files. Login startup requires the app's ownership marker, uses
+  RunAtLoad plus `--background` without KeepAlive, and reports actual registration.
+  Window close hides to the menu bar; explicit Quit stops checks and cancels
+  pending preview work.
+- `7618dae`: persisted activity and safe notification routes.
+- `99fa52b`: bounded redacted local diagnostics.
+- `5c1cb82`: owned login startup and background lifecycle controls.
+- `55d67c7`: grouped notifications across multi-repository update jobs.
+- `8bca10c`: strict ownership marker for startup entries.
+- `4fc2ccb`: exact 5 MiB log-rotation verification.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 

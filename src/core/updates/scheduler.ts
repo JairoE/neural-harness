@@ -5,6 +5,8 @@ import type { UpdateService } from "./service";
 const week = 7 * 24 * 60 * 60 * 1000;
 
 export class UpdateScheduler {
+  private stopped = false;
+
   constructor(
     private registry: Registry,
     private updates: UpdateService,
@@ -28,6 +30,7 @@ export class UpdateScheduler {
   }
 
   async runDue() {
+    if (this.stopped) return undefined;
     const ids = this.dueSourceIds();
     return ids.length ? this.updates.check(ids) : undefined;
   }
@@ -41,6 +44,10 @@ export class UpdateScheduler {
   }
 
   checkNow(sourceIds?: string[]) {
-    return this.updates.check(sourceIds);
+    return this.stopped ? Promise.resolve(undefined) : this.updates.check(sourceIds);
+  }
+
+  stop() {
+    this.stopped = true;
   }
 }

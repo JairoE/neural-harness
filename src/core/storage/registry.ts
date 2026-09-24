@@ -154,14 +154,20 @@ export class Registry {
     return this.one<Operation>("operations", "id", id);
   }
   saveActivity(v: Activity) {
-    this.db
+    return this.db
       .prepare(
         "INSERT INTO activity VALUES (?,?,?,?,?) ON CONFLICT(change_identity) DO NOTHING",
       )
-      .run(v.id, v.sourceId, v.skillKey, v.changeIdentity, JSON.stringify(v));
+      .run(v.id, v.sourceId, v.skillKey, v.changeIdentity, JSON.stringify(v))
+      .changes > 0;
   }
   listActivity() {
     return this.all<Activity>("activity");
+  }
+  updateActivity(v: Activity) {
+    this.db
+      .prepare("UPDATE activity SET data=? WHERE id=?")
+      .run(JSON.stringify(v), v.id);
   }
   savePreview(v: PreviewRecord) {
     this.db
