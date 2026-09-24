@@ -471,11 +471,15 @@ export class InstallationService implements InstallationManager {
     return this.switchRevision(skillKey, revisionId, true, "rollback");
   }
 
+  async update(skillKey: string, revisionId: string): Promise<Operation> {
+    return this.switchRevision(skillKey, revisionId, false, "update");
+  }
+
   private async switchRevision(
     skillKey: string,
     revisionId: string,
     paused: boolean,
-    kind: "accept-upstream" | "rollback",
+    kind: "accept-upstream" | "rollback" | "update",
   ) {
     const skill = this.registry.getSkill(skillKey);
     const state = this.registry.getSkillState(skillKey);

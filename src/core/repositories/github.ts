@@ -145,6 +145,8 @@ export class GitHubRepositoryProvider implements RepositoryProvider {
       lastCommit: existing?.lastCommit ?? null,
       nextCheck: existing?.nextCheck ?? null,
       lastError: existing?.lastError ?? null,
+      consecutiveFailures: existing?.consecutiveFailures ?? 0,
+      catalogBaseline: existing?.catalogBaseline ?? false,
     };
     return source;
   }
