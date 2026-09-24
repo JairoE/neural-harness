@@ -96,6 +96,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `4885bd7`: atomic managed pointer replacement and pointer recovery.
 - `a60d4b6`: plugin-managed and replaced links remain external.
 - `6853e2c`: imported revisions remain paused across later destinations.
+- `42d8838`: T06 verification and execution-plan checkpoint. PR
+  [#5](https://github.com/JairoE/neural-harness/pull/5) is stacked on the GitHub
+  catalog PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
