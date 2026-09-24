@@ -13,6 +13,7 @@ import type { AppRoots } from "../filesystem/roots";
 import { openDatabase } from "./database";
 import { containedEntryPath, containedPath } from "../filesystem/paths";
 import { isAbsolute, join, relative } from "node:path";
+import { realpathSync } from "node:fs";
 type Table =
   | "sources"
   | "skills"
@@ -99,8 +100,16 @@ export class Registry {
   listSkills() {
     return this.all<Skill>("skills");
   }
+  private ownedEntry(root: string, path: string, message: string) {
+    if (!path || containedPath(root, path) === realpathSync(root))
+      throw new Error(message);
+  }
   saveRevision(v: Revision) {
-    containedPath(this.roots.snapshots, v.snapshotPath);
+    this.ownedEntry(
+      this.roots.snapshots,
+      v.snapshotPath,
+      "Snapshot path must name a directory inside snapshot storage",
+    );
     this.db
       .prepare("INSERT INTO revisions VALUES (?,?,?)")
       .run(v.id, v.sourceId, JSON.stringify(v));
