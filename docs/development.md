@@ -10,9 +10,14 @@ Use Node.js 24.11 or newer and npm. Install dependencies with `npm ci`.
   executable when needed. `SKILL_MANAGER_CLAUDE_MODEL` defaults to `sonnet`.
 - `npm run typecheck`: strict TypeScript check.
 - `npm run lint`: ESLint check.
+- `npm run start`: launch the local Electron app in development mode.
+- `npm run build`: build the renderer and an unpacked Apple Silicon app.
+- `npm run test:e2e`: launch the built desktop app against a disposable home and
+  verify setup and dashboard navigation without model calls.
 
-Application launch and packaging arrive in T09 and T11. There is no desktop
-entry point yet. See [progress](progress.md) for the current resumable checkpoint.
+The desktop app is available from T09. Release packaging, installation, and the
+personal Mac verification record are completed in T11. See
+[progress](progress.md) for the current resumable checkpoint.
 
 All filesystem services receive explicit `AppRoots`. Tests create a disposable
 home with `tempHome()` and remove it after closing database handles. Source

@@ -481,32 +481,32 @@ menu-bar lifecycle behavior, and bounded private logs.
 **Produces:** Runnable local Electron app, narrow preload bridge, completed
 onboarding, My Skills, Activity, Settings, and platform navigation wiring.
 
-- [ ] Add Electron/React build and UI test tooling and native SQLite rebuild
+- [x] Add Electron/React build and UI test tooling and native SQLite rebuild
   support. Keep the desktop process separate from the renderer bundle.
-- [ ] Write IPC tests rejecting unknown commands, untrusted senders, raw paths,
+- [x] Write IPC tests rejecting unknown commands, untrusted senders, raw paths,
   invalid IDs, malformed requests, and unauthorized destination replacement.
   Test safe handling of Markdown/HTML-like repository strings and model output.
-- [ ] Write UI tests for scan/loading/error states, selected-only adoption,
+- [x] Write UI tests for scan/loading/error states, selected-only adoption,
   external/unknown ownership, both-agent selection, conflicts, rollback/resume,
   explicit source mapping, imported-version diff review and acceptUpstream,
   Activity navigation, startup status, and notification preference.
   Test keyboard focus, labels, status announcements, and theme contrast.
-- [ ] Run `npm test -- tests/ipc.test.ts tests/ui/setup-library.test.tsx`.
+- [x] Run `npm test -- tests/ipc.test.ts tests/ui/setup-library.test.tsx`.
   Expect failed authorization and interaction assertions.
-- [ ] Compose the service graph in the main process and validate all bridge
+- [x] Compose the service graph in the main process and validate all bridge
   requests and sender identities. Enable renderer sandbox/context isolation,
   disable Node integration, restrict navigation, and allow only validated HTTPS
   external links opened through the main process.
-- [ ] Implement setup with unchecked adoption entries and explicit completion.
+- [x] Implement setup with unchecked adoption entries and explicit completion.
   Show background/notification preferences as proposed defaults, apply them only
   on completion, and report OS denial/registration failures.
   Make My Skills the post-setup home. Bind real service state to actions and
   disable conflicting actions while their operation is pending.
-- [ ] Add a fixture-backed desktop launch mode confined to disposable roots.
+- [x] Add a fixture-backed desktop launch mode confined to disposable roots.
   Run `npm run test:e2e -- tests/e2e/desktop.spec.ts` and `npm run build`.
   Expect a working scan/adopt/library/activity/settings journey with no model
   calls and no writes outside fixtures.
-- [ ] Run focused and cumulative checks, then commit as
+- [x] Run focused and cumulative checks, then commit as
   `feat: add the desktop setup and managed skill dashboard`.
 
 ## T10: Complete discovery, comparisons, and project instructions

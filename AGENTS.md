@@ -35,6 +35,7 @@ two-agent preview gate must pass before T05 begins.
 - `docs/adr/`: accepted cross-feature or costly-to-reverse decisions.
 - `docs/archive/`: superseded documents.
 
-Available commands: `npm test`, `npm test -- <file>`, `npm run typecheck`, and
-`npm run lint`. Launch/build/package commands remain planned until their tasks
-are implemented. See `docs/development.md`.
+Available commands: `npm test`, `npm test -- <file>`, `npm run typecheck`,
+`npm run lint`, `npm run start`, `npm run build`, and `npm run test:e2e`.
+Release packaging and packaged-app checks remain part of T11. See
+`docs/development.md`.
