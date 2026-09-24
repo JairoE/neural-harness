@@ -5,9 +5,10 @@ import {
   repositoryUrlSchema,
 } from "../src/shared/validation";
 import { containedPath } from "../src/core/filesystem/paths";
-import { mkdirSync, symlinkSync, realpathSync } from "node:fs";
+import { mkdirSync, symlinkSync, realpathSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { tempHome } from "./helpers/temp-home";
+import { appRoots, ensureRoots } from "../src/core/filesystem/roots";
 describe("request boundaries", () => {
   it("accepts only supported agent IDs", () => {
     expect(agentSchema.parse("codex")).toBe("codex");
@@ -64,6 +65,32 @@ describe("request boundaries", () => {
       expect(containedPath(root, "safe/new")).toBe(
         join(realpathSync(root), "safe/new"),
       );
+    } finally {
+      fixture.cleanup();
+    }
+  });
+  it("rejects linked application directories before writing into them", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign-plugin-cache");
+      mkdirSync(foreign);
+      mkdirSync(join(fixture.roots.home, "Library", "Application Support"), { recursive: true });
+      symlinkSync(foreign, fixture.roots.data, "dir");
+      expect(() => ensureRoots(appRoots(fixture.roots.home))).toThrow();
+      expect(existsSync(join(foreign, "snapshots"))).toBe(false);
+    } finally {
+      fixture.cleanup();
+    }
+  });
+  it("rejects linked managed child directories", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign-logs");
+      mkdirSync(foreign);
+      mkdirSync(fixture.roots.data, { recursive: true });
+      symlinkSync(foreign, fixture.roots.logs, "dir");
+      expect(() => ensureRoots(fixture.roots)).toThrow();
+      expect(existsSync(join(foreign, "diagnostic.log"))).toBe(false);
     } finally {
       fixture.cleanup();
     }
