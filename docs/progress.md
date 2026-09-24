@@ -79,6 +79,9 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `b2b9c89`: public GitHub repository search, inspection, paging, and cache.
 - `1f0022e`: commit-resolved archive capture and safe immutable snapshots.
 - `204daa4`: recursive catalog indexing and retained-snapshot comparisons.
+- `391e4e2`: T05 verification and execution-plan checkpoint. PR
+  [#4](https://github.com/JairoE/neural-harness/pull/4) is stacked on the preview
+  adapter PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
