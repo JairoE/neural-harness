@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
+import { chmodSync, linkSync, mkdirSync, statSync, symlinkSync } from "node:fs";
+import { join } from "node:path";
+import Database from "better-sqlite3";
 const source = {
   id: "1",
   originalUrl: "https://github.com/a/b",
@@ -31,6 +34,61 @@ const revision = {
   createdAt: 1,
 };
 describe("registry", () => {
+  it("refuses a newer database without changing its mode or journal", () => {
+    const fixture = tempHome();
+    try {
+      mkdirSync(fixture.roots.data, { recursive: true });
+      const filename = join(fixture.roots.data, "registry.sqlite");
+      const future = new Database(filename);
+      future.pragma("user_version = 3");
+      expect(future.pragma("journal_mode", { simple: true })).toBe("delete");
+      future.close();
+      chmodSync(filename, 0o644);
+      expect(() => new Registry(fixture.roots)).toThrow("newer Skill Manager version");
+      expect(statSync(filename).mode & 0o777).toBe(0o644);
+      const unchanged = new Database(filename);
+      expect(unchanged.pragma("journal_mode", { simple: true })).toBe("delete");
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(3);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
+  it("rejects a linked database file before opening its target", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign.sqlite");
+      const external = new Database(foreign);
+      external.exec("CREATE TABLE foreign_marker (id INTEGER)");
+      external.close();
+      chmodSync(foreign, 0o644);
+      mkdirSync(fixture.roots.data, { recursive: true });
+      symlinkSync(foreign, join(fixture.roots.data, "registry.sqlite"));
+      expect(() => new Registry(fixture.roots)).toThrow();
+      const unchanged = new Database(foreign);
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
+  it("rejects a hard-linked database file before changing its target", () => {
+    const fixture = tempHome();
+    try {
+      const foreign = join(fixture.roots.home, "foreign.sqlite");
+      const external = new Database(foreign);
+      external.exec("CREATE TABLE foreign_marker (id INTEGER)");
+      external.close();
+      mkdirSync(fixture.roots.data, { recursive: true });
+      linkSync(foreign, join(fixture.roots.data, "registry.sqlite"));
+      expect(() => new Registry(fixture.roots)).toThrow();
+      const unchanged = new Database(foreign);
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
   it("migrates idempotently and persists relationships across restart", () => {
     const fixture = tempHome();
     let registry = new Registry(fixture.roots);
@@ -169,6 +227,57 @@ describe("registry", () => {
         }),
       ).toThrow();
       expect(registry.listInstallations()).toHaveLength(1);
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("stores only validated relative original backup paths", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({ skillKey: skill.key, activeRevision: revision.id, paused: false, reason: null });
+      const installation = {
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex" as const,
+        destination: "/tmp/dest",
+        expectedTarget: "/tmp/owned",
+        ownershipFingerprint: "hash",
+        originalBackup: "operation-1/original",
+      };
+      for (const originalBackup of ["/tmp/outside", "../outside", "."]) {
+        expect(() => registry.saveInstallation({ ...installation, originalBackup })).toThrow();
+      }
+      registry.saveInstallation(installation);
+      expect(registry.listInstallations()[0]?.originalBackup).toBe("operation-1/original");
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("stores journal backup paths relative to backup storage", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      const backup = join(fixture.roots.backups, "operation-1", "original");
+      const operation = {
+        id: "operation-1",
+        kind: "adopt",
+        state: "pending" as const,
+        changes: [{ path: "/tmp/dest", expected: null, target: null, backup }],
+        createdAt: 1,
+      };
+      registry.saveOperation(operation);
+      const row = registry.db.prepare("SELECT data FROM operations WHERE id = ?").get(operation.id) as { data: string };
+      expect(JSON.parse(row.data).changes[0].backup).toBe("operation-1/original");
+      expect(registry.listOperations()[0]?.changes[0]?.backup).toBe(backup);
+      registry.db.prepare("UPDATE operations SET data = ? WHERE id = ?").run(JSON.stringify(operation), operation.id);
+      expect(registry.listOperations()[0]?.changes[0]?.backup).toBe(backup);
+      expect(() => registry.saveOperation({ ...operation, changes: [{ ...operation.changes[0]!, backup: "/tmp/outside" }] })).toThrow();
     } finally {
       registry.close();
       fixture.cleanup();
