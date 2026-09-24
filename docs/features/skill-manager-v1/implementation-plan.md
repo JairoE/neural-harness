@@ -348,27 +348,27 @@ snapshot handles, indexed skills, and source/content fingerprints.
 **Produces:** InstallationManager, read-only detected entries, owned link records,
 original backups, mutation journal, and restart recovery.
 
-- [ ] Build temporary-home cases for shared-agent directories, standalone Codex
+- [x] Build temporary-home cases for shared-agent directories, standalone Codex
   entries, original symlinks to external folders, unknown sources, lockfile
   provenance, duplicate names, plugin cache links, and system skills.
-- [ ] Test read-only scan, selected-only adoption, unchanged unselected entries,
+- [x] Test read-only scan, selected-only adoption, unchanged unselected entries,
   destination selection, two agents sharing one pointer, removing one agent,
   collision refusal, and refusal to remove a replaced link.
   Test an older/unmatched installation against today's upstream version: retain
   its bytes as an imported revision, do not claim it was locally edited, and pause
   updates until an explicit upstream-version choice. Test an external reference
   that cannot be preserved as a refused adoption with the original untouched.
-- [ ] Inject failures before backup, after backup, after each link change, and
+- [x] Inject failures before backup, after backup, after each link change, and
   before database commit. Restart and assert either the intended valid state or
   a needs-attention record with originals preserved. Test a path changed by
   another process while an operation is pending.
-- [ ] Run `npm test -- tests/installations.test.ts tests/recovery.test.ts`.
+- [x] Run `npm test -- tests/installations.test.ts tests/recovery.test.ts`.
   Expect ownership, rollback, and recovery assertions to fail.
-- [ ] Implement read-only provenance inspection. Resolve old installer metadata
+- [x] Implement read-only provenance inspection. Resolve old installer metadata
   without rewriting its lockfile. A preexisting nonmanaged destination is never
   replaced without selection and ownership verification. Implement matchSource
   for an explicit repository/path choice and retain its verification evidence.
-- [ ] Back up standalone directories; preserve original symlink metadata without
+- [x] Back up standalone directories; preserve original symlink metadata without
   moving their shared target. Establish the app's active pointer and links in
   supported agent locations. Reconcile adopted legacy Codex entries to prevent
   duplicate active registrations. Preserve unmatched bytes in an imported
@@ -376,13 +376,13 @@ original backups, mutation journal, and restart recovery.
   a verified upstream revision after reviewing the difference. Implement
   acceptUpstream with a final local/candidate fingerprint check, journal the
   transition, and resume normal updates only after it succeeds.
-- [ ] Journal intent and preconditions before filesystem changes. Use atomic
+- [x] Journal intent and preconditions before filesystem changes. Use atomic
   renames for individual link/pointer transitions and reconcile filesystem
   evidence with SQLite on recovery. Check ownership again immediately before
   each destructive path operation. Retain originals and history on uninstall.
-- [ ] Run focused tests and type check. Confirm every test root is disposable and
+- [x] Run focused tests and type check. Confirm every test root is disposable and
   no real global skill directory was changed.
-- [ ] Commit as `feat: manage global skill ownership with recoverable adoption`.
+- [x] Commit as `feat: manage global skill ownership with recoverable adoption`.
 
 ## T07: Apply weekly updates, detect conflicts, and support rollback
 

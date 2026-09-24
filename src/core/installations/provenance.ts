@@ -4,6 +4,10 @@ import { z } from "zod";
 import type { AppRoots } from "../filesystem/roots";
 import type { Registry } from "../storage/registry";
 
+// The external installer currently stores versioned records with sourceUrl,
+// skillPath, and skillFolderHash. This parser reads usable records as evidence
+// without applying that installer's destructive old-version migration:
+// https://github.com/vercel-labs/skills/blob/main/src/skill-lock.ts
 const lockEntry = z.object({
   source: z.string().min(1),
   sourceType: z.literal("github"),
