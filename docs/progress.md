@@ -11,10 +11,7 @@ Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 Current task: resume PR stack review batch 1 (#1). The second invocation ran
 rounds 7-12 and again hit the six-round cap without two consecutive clean
 rounds; every candidate raised after round 8 was refuted. B1-05 is dispositioned
-as accepted residual risk. The #1 fixes have not yet been merged into #10
-(`codex/personal-release`): an automated permission check blocked that local
-merge, so the user must merge `codex/discovery-previews` into this branch before
-the stack is consistent. Review details and all seen findings are in
+as accepted residual risk. The #1 fixes are merged through #10 (`18a7f28`). Review details and all seen findings are in
 `docs/reviews/pr-stack-review.md` and `docs/reviews/batch-1.md`. Do not start
 batch 2 until batch 1 converges or the user explicitly accepts its convergence
 status. The user-assisted T11 login, notification, menu-bar, and selected
@@ -28,8 +25,8 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 
 Review checkpoint: #1 fixes `3614d9d`, `6eab7a3`, `fe880fc`, `9af2708`,
 `6e3f9e6`, and `8c487ee` were forward-merged and pushed through #9
-(`codex/discovery-previews` at `0ffb82a`). #10 has the first four only; merging
-`codex/discovery-previews` into it is pending. #5 keeps its stricter
+(`codex/discovery-previews` at `0ffb82a`) and into #10 at `18a7f28` without
+conflicts; #10 passed 123 tests across 20 files and typecheck. #5 keeps its stricter
 `containedEntryPath` backup guards. The propagated #9 tree passed 121
 deterministic tests and typecheck on 2026-09-24. Ad hoc package signing failed
 earlier on generated Finder metadata in this synced Desktop workspace; package

@@ -6,7 +6,7 @@ Review one fixed batch per invocation. Use the [one-time recon map](recon-map.md
 
 | Batch | PRs | Focus | Status | Detailed record |
 | --- | --- | --- | --- | --- |
-| 1 | #1 | Storage, migrations, contracts | Two invocations (12 rounds) hit the cap; incomplete convergence; #10 propagation pending; resume here | [Batch 1](batch-1.md) |
+| 1 | #1 | Storage, migrations, contracts | Two invocations (12 rounds) hit the cap; incomplete convergence; resume here | [Batch 1](batch-1.md) |
 | 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Pending after batch 1 | Pending |
 | 3 | #4 | GitHub intake, archive safety, snapshot integrity | Pending | Pending |
 | 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Pending | Pending |
@@ -37,8 +37,8 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 | B1-14 | #1 | `progress.md` T01 "13 tests pass" | Refuted; accurate historical checkpoint |
 | B1-15 | #1 | `saveSkill` stores `Skill.path` unvalidated | Refuted; local-walk producer, `containedPath` consumers, no PRD rule |
 | B1-16 | #1 | Registry/database validation throws plain `Error`, not `AppError` | Refuted; no boundary reads `.code` |
-| B1-17 | #1/#10 | #10 still has pre-fix `openDatabase` | Refuted as duplicate of B1-08; #10 propagation merge pending |
+| B1-17 | #1/#10 | #10 still has pre-fix `openDatabase` | Refuted as duplicate of B1-08; #10 propagation merged |
 
 ## Resume point
 
-Batch 1 is not closed. The second invocation (rounds 7-12, Workflow `wf_5f4bc340-e8e`) fixed B1-08 and B1-09, dispositioned B1-05, and refuted every later candidate, but reached the six-round cap with only one dry round. #1-#9 are pushed with the fixes. #10 (`codex/personal-release`) still needs `codex/discovery-previews` merged in; an automated permission check blocked that merge. Next: the user performs or authorizes the #10 merge, then resume batch 1 for two consecutive dry rounds at `8c487ee` unless the user explicitly accepts the current status. Batch 2 (#2–3) starts only after batch 1 closes.
+Batch 1 is not closed. The second invocation (rounds 7-12, Workflow `wf_5f4bc340-e8e`) fixed B1-08 and B1-09, dispositioned B1-05, and refuted every later candidate, but reached the six-round cap with only one dry round. #1-#10 are pushed with the fixes (#10 at `18a7f28`). Next: resume batch 1 for two consecutive dry rounds at `8c487ee` unless the user explicitly accepts the current status. Batch 2 (#2–3) starts only after batch 1 closes.
