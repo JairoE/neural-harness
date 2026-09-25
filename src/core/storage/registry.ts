@@ -1,3 +1,4 @@
+import type { PreviewRecord } from "../previews/types";
 import type {
   Source,
   Skill,
@@ -172,6 +173,31 @@ export class Registry {
   }
   listActivity() {
     return this.all<Activity>("activity");
+  }
+  savePreview(v: PreviewRecord) {
+    this.db
+      .prepare(
+        "INSERT INTO previews VALUES (?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET cache_key=excluded.cache_key,complete=excluded.complete,data=excluded.data",
+      )
+      .run(
+        v.id,
+        v.request.skillKey,
+        v.request.revisionId,
+        v.cacheKey,
+        Number(v.status === "complete"),
+        JSON.stringify(v),
+      );
+  }
+  getPreview(id: string) {
+    return this.one<PreviewRecord>("previews", "id", id);
+  }
+  findPreview(key: string) {
+    const row = this.db
+      .prepare(
+        "SELECT data FROM previews WHERE cache_key=? AND complete=1 ORDER BY rowid DESC LIMIT 1",
+      )
+      .get(key) as { data: string } | undefined;
+    return row ? (JSON.parse(row.data) as PreviewRecord) : undefined;
   }
   saveSettings(v: Settings) {
     this.db

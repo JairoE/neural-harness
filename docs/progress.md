@@ -8,8 +8,8 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T01 complete; T02 preview coordinator is next.
-Current branch: `codex/storage-foundation`, based on planning commit `f452eb9`.
+Current task: T02 complete; T03 Codex adapter is next.
+Current branch: `codex/preview-coordinator`, stacked on `codex/storage-foundation`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
@@ -19,7 +19,7 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
 | T01 Storage and contracts | Complete | 13 tests pass; typecheck/lint pass; npm audit reports zero vulnerabilities |
-| T02 Preview coordinator | Pending | Depends on T01 |
+| T02 Preview coordinator | Complete | 29 cumulative tests; typecheck/lint pass; no live calls |
 | T03 Codex adapter | Pending | Installed CLI 0.148.0; protocol and live isolation unverified |
 | T04 Claude adapter and live gate | Pending | Installed CLI 2.1.270; native runner and sign-in unverified |
 | T05 GitHub and catalog | Pending | Cannot start before passing T04 |
@@ -44,6 +44,10 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `f452eb9`: approved requirements and implementation plan, existing kickoff.
 - T01 review caught stale SQL relationship columns on record updates. A failing
   regression test reproduced it; updates now maintain constraints and JSON together.
+- `e0f6f6a`: T01 storage foundation. PR [#1](https://github.com/JairoE/neural-harness/pull/1).
+- T02: explicit comparisons, private inspected packages, fingerprints, cancellation,
+  terminal partial text, and exact cache identity. The fingerprint helper planned
+  for T05 was introduced here because T02 needs whole-snapshot identity.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
