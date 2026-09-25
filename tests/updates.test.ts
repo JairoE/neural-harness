@@ -199,6 +199,34 @@ describe("weekly update scheduling", () => {
     }
   });
 
+  it("checks sources an overlapping job does not cover", async () => {
+    const f = fixture(week);
+    f.registry.saveSource({
+      ...f.registry.getSource("101")!,
+      id: "202",
+      originalUrl: "https://github.com/octo/other",
+      canonicalUrl: "https://github.com/octo/other",
+      nextCheck: 2 * week,
+    });
+    let release!: (value: SnapshotHandle) => void;
+    f.provider.results.push(
+      new Promise<SnapshotHandle>((resolve) => {
+        release = resolve;
+      }),
+      new AppError("offline", "offline"),
+    );
+    try {
+      const due = f.updates.check(["101"]);
+      const manual = f.updates.check();
+      release(f.old);
+      await due;
+      await manual;
+      expect(f.provider.calls).toEqual(["101", "202"]);
+    } finally {
+      f.close();
+    }
+  });
+
   it("serializes source checks with installation mutations", async () => {
     const f = fixture(week);
     const next = f.revision("next", "next");
@@ -338,6 +366,50 @@ describe("managed updates", () => {
         ),
       ).toBe("local edit");
       expect(f.registry.getSource("101")?.lastSuccessfulCheck).toBe(week);
+    } finally {
+      f.close();
+    }
+  });
+
+  it("pauses a locally edited skill when the upstream commit is unchanged", async () => {
+    const f = fixture(week);
+    try {
+      await f.install();
+      f.registry.saveSource({
+        ...f.registry.getSource("101")!,
+        lastCommit: f.old.revision.commit,
+      });
+      write(
+        join(f.roots.snapshots, "old/skills/locked/references/style.md"),
+        "local edit",
+      );
+      f.provider.results.push(
+        new AppError("conflict", "Stored snapshot changed unexpectedly"),
+      );
+      await f.updates.check(["101"]);
+      const state = f.registry.getSkillState("101:skills/locked");
+      expect(state).toMatchObject({ activeRevision: "old", paused: true });
+      expect(state?.reason).toContain(join(f.roots.home, ".agents/skills/locked"));
+      expect(state?.reason).toContain(join(f.roots.home, ".claude/skills/locked"));
+      expect(f.registry.listActivity()).toEqual([
+        expect.objectContaining({
+          kind: "skill-conflict",
+          skillKey: "101:skills/locked",
+          message: state?.reason,
+        }),
+      ]);
+      expect(f.registry.getSource("101")).toMatchObject({
+        lastSuccessfulCheck: week,
+        nextCheck: 2 * week,
+        lastError: null,
+        consecutiveFailures: 0,
+      });
+      expect(
+        readFileSync(
+          join(f.roots.home, ".agents/skills/locked/references/style.md"),
+          "utf8",
+        ),
+      ).toBe("local edit");
     } finally {
       f.close();
     }
