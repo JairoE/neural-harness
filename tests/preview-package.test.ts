@@ -89,4 +89,16 @@ describe("inspected preview packages", () => {
       f.cleanup();
     }
   });
+  it("reads skill metadata that starts with a byte-order mark", () => {
+    const f = fixture();
+    try {
+      writeFileSync(
+        join(f.root, "skills/test/SKILL.md"),
+        "\uFEFF---\nname: test\ndescription: Test formatting\n--- \nBody.",
+      );
+      expect(preparePackage(f.roots, f.handle()).name).toBe("test");
+    } finally {
+      f.cleanup();
+    }
+  });
 });
