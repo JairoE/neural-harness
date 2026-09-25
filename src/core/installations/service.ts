@@ -137,13 +137,18 @@ export class InstallationService implements InstallationManager {
   }
 
   // Installed skills resolve into their active revision's snapshot, so a local
-  // edit changes that snapshot. Returns the skill's destinations when it has.
+  // edit changes that snapshot. Returns the skill's destinations when it has,
+  // including when local content (a dangling link, say) cannot be hashed.
   locallyEditedDestinations(skillKey: string): string[] {
     const state = this.registry.getSkillState(skillKey);
     const revision = state && this.registry.getRevision(state.activeRevision);
     if (!revision) return [];
-    const root = containedPath(this.roots.snapshots, revision.snapshotPath);
-    if (fingerprint(root) === revision.fingerprint) return [];
+    try {
+      const root = containedPath(this.roots.snapshots, revision.snapshotPath);
+      if (fingerprint(root) === revision.fingerprint) return [];
+    } catch {
+      // Content that cannot be hashed counts as a local edit.
+    }
     return this.registry
       .listInstallations()
       .filter((installation) => installation.skillKey === skillKey)
