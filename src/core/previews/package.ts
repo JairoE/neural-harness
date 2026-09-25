@@ -7,6 +7,7 @@ import { containedPath } from "../filesystem/paths";
 import type { AppRoots } from "../filesystem/roots";
 import { fingerprint, snapshotFiles } from "../filesystem/fingerprints";
 import type { InspectedPackage } from "./types";
+import { frontmatterBlock } from "../catalog/frontmatter";
 const excluded = new Set([
   ".git",
   ".claude-plugin",
@@ -25,14 +26,12 @@ export function preparePackage(
 ): InspectedPackage {
   const skillFile = containedPath(handle.root, `${handle.skillPath}/SKILL.md`);
   const content = readFileSync(skillFile, "utf8");
-  const match = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(content);
-  if (!match) throw new AppError("unsupported", "Skill metadata is missing");
+  const match = frontmatterBlock(content);
+  if (match === undefined)
+    throw new AppError("unsupported", "Skill metadata is missing");
   let metadata: Record<string, unknown>;
   try {
-    metadata = parse(match[1]!, { maxAliasCount: 20 }) as Record<
-      string,
-      unknown
-    >;
+    metadata = parse(match, { maxAliasCount: 20 }) as Record<string, unknown>;
   } catch {
     throw new AppError("unsupported", "Skill metadata is malformed");
   }
