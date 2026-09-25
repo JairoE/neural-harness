@@ -198,6 +198,34 @@ describe("weekly update scheduling", () => {
     }
   });
 
+  it("checks sources an overlapping job does not cover", async () => {
+    const f = fixture(week);
+    f.registry.saveSource({
+      ...f.registry.getSource("101")!,
+      id: "202",
+      originalUrl: "https://github.com/octo/other",
+      canonicalUrl: "https://github.com/octo/other",
+      nextCheck: 2 * week,
+    });
+    let release!: (value: SnapshotHandle) => void;
+    f.provider.results.push(
+      new Promise<SnapshotHandle>((resolve) => {
+        release = resolve;
+      }),
+      new AppError("offline", "offline"),
+    );
+    try {
+      const due = f.updates.check(["101"]);
+      const manual = f.updates.check();
+      release(f.old);
+      await due;
+      await manual;
+      expect(f.provider.calls).toEqual(["101", "202"]);
+    } finally {
+      f.close();
+    }
+  });
+
   it("serializes source checks with installation mutations", async () => {
     const f = fixture(week);
     const next = f.revision("next", "next");

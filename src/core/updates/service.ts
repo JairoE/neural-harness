@@ -13,7 +13,7 @@ const week = 7 * 24 * 60 * 60 * 1000;
 const retries = [1, 6, 24].map((hours) => hours * 60 * 60 * 1000);
 
 export class UpdateService implements UpdateServiceContract {
-  private running?: { id: string; promise: Promise<void> };
+  private running?: { id: string; ids: Set<string>; promise: Promise<void> };
 
   constructor(
     private registry: Registry,
@@ -24,17 +24,23 @@ export class UpdateService implements UpdateServiceContract {
   ) {}
 
   async check(sourceIds?: string[]) {
-    if (this.running) {
-      const running = this.running;
-      await running.promise;
-      return running.id;
-    }
-    const id = randomUUID();
-    const ids = sourceIds?.length
+    let ids = sourceIds?.length
       ? [...new Set(sourceIds)]
       : this.registry.listSources().map((source) => source.id);
+    // Join a running job only when it covers every requested source;
+    // otherwise wait for it and then check the sources it did not cover.
+    while (this.running) {
+      const running = this.running;
+      if (ids.every((sourceId) => running.ids.has(sourceId))) {
+        await running.promise;
+        return running.id;
+      }
+      await running.promise.catch(() => undefined);
+      ids = ids.filter((sourceId) => !running.ids.has(sourceId));
+    }
+    const id = randomUUID();
     const promise = this.run(ids);
-    this.running = { id, promise };
+    this.running = { id, ids: new Set(ids), promise };
     try {
       await promise;
       return id;
@@ -48,7 +54,9 @@ export class UpdateService implements UpdateServiceContract {
   }
 
   private async checkSource(sourceId: string) {
-    await this.installations.serialize(() => this.checkSourceWithinLock(sourceId));
+    await this.installations.serialize(() =>
+      this.checkSourceWithinLock(sourceId),
+    );
   }
 
   private async checkSourceWithinLock(sourceId: string) {
