@@ -68,7 +68,7 @@ export class UpdateService implements UpdateServiceContract {
   private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
     if (!before) return [];
-    const editedCommits = this.pauseLocalEdits(sourceId);
+    const edited = this.pauseLocalEdits(sourceId);
     const previouslyValid = new Set(
       this.registry
         .listSkills()
@@ -90,7 +90,7 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: 0,
         catalogBaseline: true,
       });
-      const events: Activity[] = [];
+      const events: Activity[] = [...edited.events];
       if (before.catalogBaseline) {
         for (const skill of indexed)
           if (
@@ -122,7 +122,7 @@ export class UpdateService implements UpdateServiceContract {
         error.code === "conflict" &&
         error.message === "Stored snapshot changed unexpectedly" &&
         before.lastCommit !== null &&
-        editedCommits.has(before.lastCommit)
+        edited.commits.has(before.lastCommit)
       ) {
         this.registry.saveSource({
           ...current,
@@ -131,7 +131,7 @@ export class UpdateService implements UpdateServiceContract {
           lastError: null,
           consecutiveFailures: 0,
         });
-        return [];
+        return edited.events;
       }
       const failures = (current.consecutiveFailures ?? 0) + 1;
       const delay = retries[Math.min(failures - 1, retries.length - 1)]!;
@@ -148,6 +148,7 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: failures,
       });
       return [
+        ...edited.events,
         {
           id: randomUUID(),
           sourceId,
@@ -163,9 +164,11 @@ export class UpdateService implements UpdateServiceContract {
   }
 
   // Pauses installed skills of this source whose active snapshot was edited,
-  // naming the affected destinations, and returns the edited commits.
+  // naming the affected destinations, and returns the edited commits and the
+  // conflict events for newly paused skills.
   private pauseLocalEdits(sourceId: string) {
     const commits = new Set<string>();
+    const events: Activity[] = [];
     const keys = new Set(
       this.registry
         .listInstallations()
@@ -180,10 +183,21 @@ export class UpdateService implements UpdateServiceContract {
       if (!destinations.length) continue;
       const revision = this.registry.getRevision(state.activeRevision);
       if (revision?.commit) commits.add(revision.commit);
-      if (!state.paused)
-        this.pause(skillKey, `Local edits in ${destinations.join(", ")}`);
+      if (state.paused) continue;
+      const message = `Local edits in ${destinations.join(", ")}`;
+      this.pause(skillKey, message);
+      events.push({
+        id: randomUUID(),
+        sourceId,
+        skillKey,
+        kind: "skill-conflict",
+        changeIdentity: `${sourceId}:conflict:${skillKey}:${state.activeRevision}:local-edit`,
+        unread: true,
+        timestamp: this.clock.now(),
+        message,
+      });
     }
-    return commits;
+    return { commits, events };
   }
 
   private async updateInstallations(sourceId: string, revisionId: string) {

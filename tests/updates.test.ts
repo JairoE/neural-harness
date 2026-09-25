@@ -391,6 +391,13 @@ describe("managed updates", () => {
       expect(state).toMatchObject({ activeRevision: "old", paused: true });
       expect(state?.reason).toContain(join(f.roots.home, ".agents/skills/locked"));
       expect(state?.reason).toContain(join(f.roots.home, ".claude/skills/locked"));
+      expect(f.registry.listActivity()).toEqual([
+        expect.objectContaining({
+          kind: "skill-conflict",
+          skillKey: "101:skills/locked",
+          message: state?.reason,
+        }),
+      ]);
       expect(f.registry.getSource("101")).toMatchObject({
         lastSuccessfulCheck: week,
         nextCheck: 2 * week,
