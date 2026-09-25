@@ -62,6 +62,7 @@ export class UpdateService implements UpdateServiceContract {
   private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
     if (!before) return;
+    const editedCommits = this.pauseLocalEdits(sourceId);
     const previouslyValid = new Set(
       this.registry
         .listSkills()
@@ -104,6 +105,24 @@ export class UpdateService implements UpdateServiceContract {
       await this.updateInstallations(sourceId, snapshot.revision.id);
     } catch (error) {
       const current = this.registry.getSource(sourceId) ?? before;
+      // An unchanged commit whose stored snapshot was edited locally is not a
+      // failed check: the affected skills are already paused above.
+      if (
+        error instanceof AppError &&
+        error.code === "conflict" &&
+        error.message === "Stored snapshot changed unexpectedly" &&
+        before.lastCommit !== null &&
+        editedCommits.has(before.lastCommit)
+      ) {
+        this.registry.saveSource({
+          ...current,
+          lastSuccessfulCheck: this.clock.now(),
+          nextCheck: this.clock.now() + week,
+          lastError: null,
+          consecutiveFailures: 0,
+        });
+        return;
+      }
       const failures = (current.consecutiveFailures ?? 0) + 1;
       const delay = retries[Math.min(failures - 1, retries.length - 1)]!;
       const retryAt =
@@ -119,6 +138,30 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: failures,
       });
     }
+  }
+
+  // Pauses installed skills of this source whose active snapshot was edited,
+  // naming the affected destinations, and returns the edited commits.
+  private pauseLocalEdits(sourceId: string) {
+    const commits = new Set<string>();
+    const keys = new Set(
+      this.registry
+        .listInstallations()
+        .map((installation) => installation.skillKey),
+    );
+    for (const skillKey of keys) {
+      const skill = this.registry.getSkill(skillKey);
+      const state = this.registry.getSkillState(skillKey);
+      if (!skill || skill.sourceId !== sourceId || !state) continue;
+      const destinations =
+        this.installations.locallyEditedDestinations(skillKey);
+      if (!destinations.length) continue;
+      const revision = this.registry.getRevision(state.activeRevision);
+      if (revision?.commit) commits.add(revision.commit);
+      if (!state.paused)
+        this.pause(skillKey, `Local edits in ${destinations.join(", ")}`);
+    }
+    return commits;
   }
 
   private async updateInstallations(sourceId: string, revisionId: string) {

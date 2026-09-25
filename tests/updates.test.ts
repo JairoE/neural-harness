@@ -311,6 +311,43 @@ describe("managed updates", () => {
     }
   });
 
+  it("pauses a locally edited skill when the upstream commit is unchanged", async () => {
+    const f = fixture(week);
+    try {
+      await f.install();
+      f.registry.saveSource({
+        ...f.registry.getSource("101")!,
+        lastCommit: f.old.revision.commit,
+      });
+      write(
+        join(f.roots.snapshots, "old/skills/locked/references/style.md"),
+        "local edit",
+      );
+      f.provider.results.push(
+        new AppError("conflict", "Stored snapshot changed unexpectedly"),
+      );
+      await f.updates.check(["101"]);
+      const state = f.registry.getSkillState("101:skills/locked");
+      expect(state).toMatchObject({ activeRevision: "old", paused: true });
+      expect(state?.reason).toContain(join(f.roots.home, ".agents/skills/locked"));
+      expect(state?.reason).toContain(join(f.roots.home, ".claude/skills/locked"));
+      expect(f.registry.getSource("101")).toMatchObject({
+        lastSuccessfulCheck: week,
+        nextCheck: 2 * week,
+        lastError: null,
+        consecutiveFailures: 0,
+      });
+      expect(
+        readFileSync(
+          join(f.roots.home, ".agents/skills/locked/references/style.md"),
+          "utf8",
+        ),
+      ).toBe("local edit");
+    } finally {
+      f.close();
+    }
+  });
+
   it("pauses when one owned destination is replaced", async () => {
     const f = fixture(week);
     try {
