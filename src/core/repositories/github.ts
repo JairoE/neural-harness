@@ -44,12 +44,28 @@ export const fetchTransport: HttpTransport = async (request) => {
       "unsupported",
       "GitHub response exceeded the size limit",
     );
-  const body = new Uint8Array(await response.arrayBuffer());
-  if (body.byteLength > request.maxBytes)
-    throw new AppError(
-      "unsupported",
-      "GitHub response exceeded the size limit",
-    );
+  const chunks: Uint8Array[] = [];
+  let length = 0;
+  const reader = response.body?.getReader();
+  while (reader) {
+    const part = await reader.read();
+    if (part.done) break;
+    length += part.value.byteLength;
+    if (length > request.maxBytes) {
+      await reader.cancel();
+      throw new AppError(
+        "unsupported",
+        "GitHub response exceeded the size limit",
+      );
+    }
+    chunks.push(part.value);
+  }
+  const body = new Uint8Array(length);
+  let offset = 0;
+  for (const chunk of chunks) {
+    body.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
   const headers: Record<string, string> = {};
   response.headers.forEach((value, key) => {
     headers[key.toLowerCase()] = value;
