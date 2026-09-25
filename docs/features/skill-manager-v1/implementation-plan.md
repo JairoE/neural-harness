@@ -576,36 +576,38 @@ and `docs/features/skill-manager-v1/PRD.md` only for accepted changes.
 **Produces:** Personal arm64 .app, install/recovery instructions, packaged evidence,
 and a documented release readiness result.
 
-- [ ] Write packaged smoke tests for launch, SQLite startup and persistence,
+- [x] Write packaged smoke tests for launch, SQLite startup and persistence,
   fixture-backed navigation, readable output, closing/reopening the window, and
   source-update/recovery behavior. Test missing external executables and paths
   containing spaces.
-- [ ] Build an initial package and run `npm run test:packaged`. Expect failures
+- [x] Build an initial package and run `npm run test:packaged`. Expect failures
   for any unimplemented packaged resource lookup, SQLite native module, startup,
   or navigation behavior. Do not create artificial failures if a behavior already
   passes; record the existing passing evidence and add the remaining scenarios.
-- [ ] Finish Forge arm64 packaging, include migrations/assets and native SQLite
+- [x] Finish Forge arm64 packaging, include migrations/assets and native SQLite
   correctly, and resolve agent executables from saved/probed locations rather
   than assuming the Finder launch environment has an interactive shell PATH.
   Preserve the renderer isolation rules in the packaged build.
-- [ ] Run `npm test`, `npm run typecheck`, `npm run lint`,
+- [x] Run `npm test`, `npm run typecheck`, `npm run lint`,
   `npm run build`, `npm run test:e2e`,
   `npm run package -- --arch=arm64`, and `npm run test:packaged`.
   Expect all deterministic checks to pass without real-home mutations.
-- [ ] Run the explicit real-agent matrix again through the packaged service
+- [x] Run the explicit real-agent matrix again through the packaged service
   composition. Confirm both complete pairs, actual model/version labels,
   scoped reference reads, no publishing, and no unrelated customizations.
 - [ ] Install the personal bundle in `~/Applications/Skill Manager.app` for the
   manual pilot. Through setup, enable and then verify login startup, desktop
   notification navigation, menu-bar behavior, and Quit. Complete a logout/login
   check with the user rather than logging them out automatically.
+  The verified bundle is installed and launched; unlocked visual setup and the
+  user-performed logout/login check remain pending.
 - [ ] Through the app's selection flow, adopt one chosen real standalone skill,
   verify both selected destinations, exercise update/rollback, and confirm the
   original backup is recoverable. Never bulk-adopt the existing setup as a test.
-- [ ] Record exact commands, dates, versions, outcomes, manual checks, and any
+- [x] Record exact commands, dates, versions, outcomes, manual checks, and any
   remaining failures in the release evidence. If a required manual check is
   pending, label release verification pending; do not call v1 complete.
-- [ ] Update README with actual start/install commands and operations guidance.
+- [x] Update README with actual start/install commands and operations guidance.
   Commit as `build: package and verify the personal Mac release`.
 
 ## Requirement coverage

@@ -1,35 +1,49 @@
 # Development
 
-Use Node.js 24.11 or newer and npm. Install dependencies with `npm ci`.
+Use Node.js 24.11 or newer and npm. Install pinned dependencies with `npm ci`.
 
-- `npm test`: deterministic Vitest tests. No live models or actual home mutations.
+- `npm test`: deterministic Vitest tests with fake agents and disposable homes.
 - `npm test -- tests/storage.test.ts`: run a focused test file.
-- `SKILL_MANAGER_LIVE_TESTS=1 npm run test:live:previews`: run the explicit,
-  bounded real-agent matrix with existing agent sign-ins. Set
-  `SKILL_MANAGER_CODEX_PATH` or `SKILL_MANAGER_CLAUDE_PATH` to a verified
-  executable when needed. `SKILL_MANAGER_CLAUDE_MODEL` defaults to `sonnet`.
 - `npm run typecheck`: strict TypeScript check.
 - `npm run lint`: ESLint check.
-- `npm run start`: launch the local Electron app in development mode.
-- `npm run build`: build the renderer and an unpacked Apple Silicon app.
-- `npm run test:e2e`: launch the built desktop app against a disposable home and
-  verify setup and dashboard navigation without model calls.
+- `npm run start`: launch the development Electron app.
+- `npm run build`: build an unpacked Apple Silicon app.
+- `npm run test:e2e`: run the fixture-backed desktop and packaged journeys.
+- `npm run package -- --arch=arm64`: create the ad hoc signed personal ZIP and
+  verify its signature after clean extraction.
+- `npm run test:packaged`: verify launch, SQLite persistence, readable comparison
+  output, close-to-menu-bar behavior, and missing executable diagnostics.
 
-The desktop app is available from T09. Release packaging, installation, and the
-personal Mac verification record are completed in T11. See
-[progress](progress.md) for the current resumable checkpoint.
+Live agent verification is always explicit:
 
-All filesystem services receive explicit `AppRoots`. Tests create a disposable
-home with `tempHome()` and remove it after closing database handles. Source
-snapshots and private preview data belong under the injected app data directory.
-SQLite migrations run transactionally before the registry is exposed. The schema
-keeps one active revision per skill, referenced by all of its destinations.
+```sh
+SKILL_MANAGER_LIVE_TESTS=1 \
+SKILL_MANAGER_CODEX_PATH=/absolute/path/to/codex \
+SKILL_MANAGER_CLAUDE_PATH=/absolute/path/to/claude \
+npm run test:live:previews
+```
 
-Dependencies are pinned in `package-lock.json`. The initial setup was verified
-on Node 24.11.0 with SQLite persistence/reopen tests. Runtime API references:
-[better-sqlite3](https://github.com/WiseLibs/better-sqlite3/blob/master/docs/api.md),
-[Vitest](https://vitest.dev/guide/), and
-[typescript-eslint compatibility](https://typescript-eslint.io/users/dependency-versions/).
+To run the same gate through the packaged service composition:
 
-Do not copy authentication files or log credentials. Keep live agent transcripts
-outside the repository. Ordinary tests must never invoke a real model.
+```sh
+SKILL_MANAGER_LIVE_TESTS=1 \
+SKILL_MANAGER_CODEX_PATH=/absolute/path/to/codex \
+SKILL_MANAGER_CLAUDE_PATH=/absolute/path/to/claude \
+npx playwright test tests/e2e/packaged.spec.ts -g "both real preview adapters"
+```
+
+Ordinary tests never invoke a model or mutate the real home. Filesystem services
+receive explicit `AppRoots`; tests create disposable home, agent, snapshot,
+backup, preview, and log directories. Private live prompts and transcripts stay
+outside Git.
+
+SQLite migrations run transactionally before the registry is exposed. Forge
+bundles migrations and renderer assets, includes and rebuilds native SQLite for
+arm64, ad hoc signs the personal app, and checks the ZIP in a fresh temporary
+directory. macOS Desktop file-provider metadata is excluded from release
+verification.
+
+The production dependency audit is clean. The development-only Electron Forge
+toolchain currently reports upstream transitive audit findings; exact counts and
+the release decision are recorded in the
+[personal release record](verification/personal-release.md).

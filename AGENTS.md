@@ -9,9 +9,10 @@ The feature PRD owns requirements. The plan owns implementation order and tests.
 
 ## Current phase
 
-Implementation is authorized. Follow T01 through T11 and record checkpoints in
-`docs/progress.md`. Do not repeat the completed product interview. The T04 live
-two-agent preview gate must pass before T05 begins.
+Implementation is authorized. T01 through the automated portion of T11 are
+complete. The usable MVP is installed; the user-assisted login and selected real
+skill pilot remain. Record checkpoints in `docs/progress.md`. Do not repeat the
+completed product interview.
 
 ## Working rules
 
@@ -36,6 +37,6 @@ two-agent preview gate must pass before T05 begins.
 - `docs/archive/`: superseded documents.
 
 Available commands: `npm test`, `npm test -- <file>`, `npm run typecheck`,
-`npm run lint`, `npm run start`, `npm run build`, and `npm run test:e2e`.
-Release packaging and packaged-app checks remain part of T11. See
-`docs/development.md`.
+`npm run lint`, `npm run start`, `npm run build`, `npm run test:e2e`,
+`npm run package -- --arch=arm64`, and `npm run test:packaged`. See
+`docs/development.md` and `docs/verification/personal-release.md`.

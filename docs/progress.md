@@ -1,6 +1,6 @@
 # Implementation progress
 
-Updated: 2026-09-23.
+Updated: 2026-09-24.
 
 ## Resume here
 
@@ -8,14 +8,31 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: T10 is complete; begin T11 packaged release verification after
-opening the discovery and previews PR.
-Current branch: `codex/discovery-previews`, stacked on `codex/desktop-dashboard`.
+Current task: PR stack review paused by the user in batch 5 (#7–8), round 1; batches 1–4 are closed. Resume steps are in `docs/reviews/batch-5.md`. On 2026-09-25 the user changed
+the review rules: a round is clean when it confirms nothing, a batch closes after
+one clean round following its last fix (cap 3 rounds), and finders report only
+reachable defects with real consequences. Batch 1 is closed under these rules;
+B1-05 remains an accepted residual risk. The user asked to continue through all
+six batches and the final integrated review without merging any PR. Rules,
+findings, and resume point are in `docs/reviews/pr-stack-review.md`. The
+user-assisted T11 login, notification, menu-bar, and selected real
+standalone-skill pilot checks remain pending separately.
+Current branch: `codex/personal-release`, stacked on `codex/discovery-previews`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
 on their predecessor unless it has been merged. No automatic merge is assumed.
 
 ## Task ledger
+
+Review checkpoint: #1 fixes `3614d9d`, `6eab7a3`, `fe880fc`, `9af2708`,
+`6e3f9e6`, and `8c487ee` were forward-merged and pushed through #9
+(`codex/discovery-previews` at `0ffb82a`) and into #10 at `18a7f28` without
+conflicts; #10 passed 123 tests across 20 files and typecheck. #5 keeps its stricter
+`containedEntryPath` backup guards. The propagated #9 tree passed 121
+deterministic tests and typecheck on 2026-09-24. Ad hoc package signing failed
+earlier on generated Finder metadata in this synced Desktop workspace; package
+verification must be repeated before release approval. The exact next batch is
+batch 1 continuation, PR #1.
 
 | Task | Status | Evidence / next action |
 | --- | --- | --- |
@@ -29,19 +46,25 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 | T08 Activity and platform | Complete | 104 cumulative tests; deduplicated activity, grouped routes, private logs, startup ownership, and lifecycle pass |
 | T09 Desktop dashboard | Complete | 107 cumulative tests; arm64 build and fixture-backed desktop setup/navigation journey pass |
 | T10 Discovery and preview UI | Complete | 112 cumulative tests; explicit fake-agent comparison, install, update alert, project instructions, and rollback desktop journey pass |
-| T11 Personal release | Pending | Packaged checks, two-agent evidence, user-assisted login check |
+| T11 Personal release | MVP available; manual gate pending | 114 tests, signed ZIP, packaged persistence journey, and packaged two-agent matrix pass; bundle installed; user-assisted login and selected-skill pilot remain |
 
 ## Checks and boundaries
 
-- No real installations, authentication files, login entries, or plugin caches changed.
+- No real skill installation, authentication file, login entry, or plugin cache
+  changed. The verified app bundle was installed in `~/Applications`; first launch
+  created only app-owned local state.
 - Codex live verification used the app-owned fixture, existing ChatGPT sign-in,
   one bounded baseline/treatment pair, and no installation or project writes.
   Claude Code 2.1.270 also completed a bounded baseline/treatment pair through
   native sign-in with resolved model `claude-sonnet-5`. Routine tests use fake
   agents. See `docs/verification/preview-adapters.md`.
-- Available and passing: `npm test`, `npm run typecheck`, `npm run lint`,
-  `npm run build`, and `npm run test:e2e`.
-- Personal release remains incomplete until all PRD acceptance criteria are verified.
+- The pre-review release checkpoint passed `npm test`, `npm run typecheck`,
+  `npm run lint`, `npm run build`, `npm run test:e2e`,
+  `npm run package -- --arch=arm64`, `npm run test:packaged`, and the explicit
+  packaged two-agent matrix. This review's later build attempt reached signing
+  and failed on generated Finder metadata; see the batch 1 record.
+- The usable MVP is available. Full v1 release verification remains pending until
+  the user-assisted pilot checks in `docs/verification/personal-release.md` pass.
 
 ## Commit and PR ledger
 
@@ -164,6 +187,20 @@ on their predecessor unless it has been merged. No automatic merge is assumed.
 - `48f7643`: T10 verification and execution-plan checkpoint. PR
   [#9](https://github.com/JairoE/neural-harness/pull/9) is stacked on the desktop
   dashboard PR.
+- T11: Finder-safe executable resolution uses saved and common absolute paths;
+  the packaged journey proves launch, SQLite restart persistence, readable
+  comparison output, paths with spaces, close-to-menu-bar behavior, and missing
+  executable diagnostics. Forge includes native arm64 SQLite, ad hoc signs the
+  app, and verifies the ZIP after clean extraction. The packaged Codex and Claude
+  live matrix passes. The signed app is installed at
+  `~/Applications/Skill Manager.app`; manual login and selected-skill pilot checks
+  remain recorded as pending.
+- `41a5716`: packaged agent executable discovery and saved-path composition.
+- `c222c04`: packaged Apple Silicon journey, native SQLite inclusion, signed ZIP,
+  and clean-extraction verification.
+- `df719e6`: personal MVP operations and release evidence. PR
+  [#10](https://github.com/JairoE/neural-harness/pull/10) is stacked on the
+  discovery and previews PR.
 - This document is updated with each implementation checkpoint. Inspect `git log`
   for exact commit IDs and the current working tree before resuming after interruption.
 
