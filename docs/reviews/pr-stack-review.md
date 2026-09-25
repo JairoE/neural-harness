@@ -1,13 +1,24 @@
 # Skill Manager PR stack review
 
-Updated: 2026-09-24.
+Updated: 2026-09-25.
 
-Review one fixed batch per invocation. Use the [one-time recon map](recon-map.md) and refresh only changed entries. This ledger is a resume checkpoint, not approval to merge any PR. After all six batches, review the integrated stack and complete the remaining manual acceptance checks before merging.
+Use the [one-time recon map](recon-map.md) and refresh only changed entries. This ledger is a resume checkpoint, not approval to merge any PR. After all six batches, review the integrated stack and complete the remaining manual acceptance checks before merging.
+
+## Review rules (changed 2026-09-25)
+
+The user replaced the convergence rules for batch 1 and every later batch:
+
+1. A round is clean when no finding is confirmed. Refuted findings do not reset the count.
+2. A batch is done after one clean round that follows its last fix. If the first round confirms nothing, the batch is done after that round. Hard cap: 3 rounds per batch. At the cap, report unresolved confirmed findings and stop.
+3. Finders report only defects a normal caller can reach that cause wrong behavior, data loss, a security boundary break, or a violation of an explicit PRD requirement. They do not raise raw-API-only states, fail-closed rejections of unreachable input, style or consistency issues, doc wording, or coverage gaps. The refuted batch 1 findings (B1-10 to B1-17, B1-R01, B1-R02) are precedent.
+4. Refuters default to refuted when they cannot reproduce the defect.
+
+The user also asked to continue through all batches in one run instead of one batch per invocation. Merging still requires the final integrated review and the user's hands-on checks.
 
 | Batch | PRs | Focus | Status | Detailed record |
 | --- | --- | --- | --- | --- |
-| 1 | #1 | Storage, migrations, contracts | Two invocations (12 rounds) hit the cap; incomplete convergence; resume here | [Batch 1](batch-1.md) |
-| 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Pending after batch 1 | Pending |
+| 1 | #1 | Storage, migrations, contracts | Closed under the 2026-09-25 rules: no confirmed finding after the round 7 fixes; rounds 8-12 refuted all candidates | [Batch 1](batch-1.md) |
+| 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | In progress | [Batch 2](batch-2.md) |
 | 3 | #4 | GitHub intake, archive safety, snapshot integrity | Pending | Pending |
 | 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Pending | Pending |
 | 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Pending | Pending |
@@ -41,4 +52,4 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 
 ## Resume point
 
-Batch 1 is not closed. The second invocation (rounds 7-12, Workflow `wf_5f4bc340-e8e`) fixed B1-08 and B1-09, dispositioned B1-05, and refuted every later candidate, but reached the six-round cap with only one dry round. #1-#10 are pushed with the fixes (#10 at `18a7f28`). Next: resume batch 1 for two consecutive dry rounds at `8c487ee` unless the user explicitly accepts the current status. Batch 2 (#2–3) starts only after batch 1 closes.
+Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) is in progress; see its record.

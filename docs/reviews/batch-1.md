@@ -95,4 +95,4 @@ Subagent IDs: round 7 finders `a22ccb2b4a64baff7` (security), `a5c56cda54e83f8eb
 - Push: `git push` of #1-#9 succeeded as fast-forwards. No PR was merged.
 - #10: an automated permission check first blocked merging `codex/discovery-previews` into `codex/personal-release`. After the user asked for no manual steps, the merge ran as `18a7f28` without conflicts. It keeps the `openDatabase` try/catch, WAL after migrations 001-002, and the raw SQL imports. `npm run typecheck` passed and `npm test` passed 123 tests across 20 files.
 
-Exact next batch: resume batch 1, PR #1, for a third invocation seeking two consecutive dry finder rounds at `8c487ee` (or the user explicitly accepts the current convergence status). Batch 2, PRs #2–3, follows only after batch 1 closes.
+Closure: on 2026-09-25 the user changed the rules so a round is clean when it confirms nothing and a batch closes after one clean round following its last fix. Rounds 8-12 followed the last fix (`8c487ee`) and confirmed nothing, so batch 1 is closed. Next batch: 2, PRs #2–3.

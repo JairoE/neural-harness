@@ -8,14 +8,15 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: resume PR stack review batch 1 (#1). The second invocation ran
-rounds 7-12 and again hit the six-round cap without two consecutive clean
-rounds; every candidate raised after round 8 was refuted. B1-05 is dispositioned
-as accepted residual risk. The #1 fixes are merged through #10 (`18a7f28`). Review details and all seen findings are in
-`docs/reviews/pr-stack-review.md` and `docs/reviews/batch-1.md`. Do not start
-batch 2 until batch 1 converges or the user explicitly accepts its convergence
-status. The user-assisted T11 login, notification, menu-bar, and selected
-real standalone-skill pilot checks also remain pending separately.
+Current task: PR stack review, batch 2 (#2–3). On 2026-09-25 the user changed
+the review rules: a round is clean when it confirms nothing, a batch closes after
+one clean round following its last fix (cap 3 rounds), and finders report only
+reachable defects with real consequences. Batch 1 is closed under these rules;
+B1-05 remains an accepted residual risk. The user asked to continue through all
+six batches and the final integrated review without merging any PR. Rules,
+findings, and resume point are in `docs/reviews/pr-stack-review.md`. The
+user-assisted T11 login, notification, menu-bar, and selected real
+standalone-skill pilot checks remain pending separately.
 Current branch: `codex/personal-release`, stacked on `codex/discovery-previews`.
 The remote main branch still contains only the initial commit. The first PR will
 include the approved planning documents and T01 foundation. Later PRs will stack
