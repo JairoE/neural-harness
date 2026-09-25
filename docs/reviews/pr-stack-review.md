@@ -20,7 +20,7 @@ The user also asked to continue through all batches in one run instead of one ba
 | 1 | #1 | Storage, migrations, contracts | Closed under the 2026-09-25 rules: no confirmed finding after the round 7 fixes; rounds 8-12 refuted all candidates | [Batch 1](batch-1.md) |
 | 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Closed after round 1; nothing confirmed | [Batch 2](batch-2.md) |
 | 3 | #4 | GitHub intake, archive safety, snapshot integrity | Closed after round 2; B3-01 and B3-02 fixed | [Batch 3](batch-3.md) |
-| 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Pending | Pending |
+| 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Closed after round 3 (cap); B4-01 to B4-04 fixed | [Batch 4](batch-4.md) |
 | 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Pending | Pending |
 | 6 | #9–10 | Discovery and preview UI, service integration, executable resolution, packaging | Pending | Pending |
 
@@ -55,7 +55,14 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 | B2-R04 | #3 | Claude arms inherit real HOME and personal instructions | Refuted by canary experiment; evaluator uses a sealed home |
 | B3-01 | #4 | GitHub transport buffered undeclared-length archives before the size check | Confirmed; fixed in `0f95762` |
 | B3-02 | #4 (parser copy from #2) | SKILL.md with a BOM or padded fences indexed as malformed | Confirmed; fixed in `9c06012` |
+| B4-01 | #5 | Adoption removed a selected entry when its own agent was not requested | Confirmed; fixed in `d2ea413` |
+| B4-02 | #6 | Overlapping update check skipped requested sources | Confirmed; fixed in `944c93a` |
+| B4-03 | #5/#6 | Local edit with unchanged commit failed checks and never paused the skill | Confirmed; fixed in `cc9b3d8`, Activity event in `ac89e59` (#7) |
+| B4-04 | #6 | Unhashable local edit aborted the whole update batch | Confirmed (regression from B4-03 fix); fixed in `ce6d392` |
+| B4-R01 | #6 | `resume` bypasses the operation lock | Refuted; synchronous |
+| B4-R02 | #5 | Adoption renames a non-canonical skill directory | Refuted; pre-existing, backup kept |
+| B4-R03 | #6 | Unreadable snapshot reported as local edit | Refuted; fail-closed, reversible |
 
 ## Resume point
 
-Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) closed after round 2 with B3-01 and B3-02 fixed and propagated through #10. Batch 4 (#5–6) is next.
+Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) closed after round 2 with B3-01 and B3-02 fixed and propagated through #10. Batch 4 (#5–6) closed after round 3 with B4-01 to B4-04 fixed and propagated through #10. Batch 5 (#7–8) is next.

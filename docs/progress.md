@@ -8,7 +8,7 @@ The user authorized implementation through all planned phases, atomic commits,
 and separate pull requests. Follow the existing feature PRD and T01–T11 plan.
 Do not repeat the product interview. Do not bypass the T04 two-agent live gate.
 
-Current task: PR stack review, batch 4 (#5–6); batches 1–3 are closed. On 2026-09-25 the user changed
+Current task: PR stack review, batch 5 (#7–8); batches 1–4 are closed. On 2026-09-25 the user changed
 the review rules: a round is clean when it confirms nothing, a batch closes after
 one clean round following its last fix (cap 3 rounds), and finders report only
 reachable defects with real consequences. Batch 1 is closed under these rules;
