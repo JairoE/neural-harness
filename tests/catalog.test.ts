@@ -2,6 +2,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { CatalogService } from "../src/core/catalog/service";
+import { indexSnapshot } from "../src/core/catalog/indexer";
 import { fingerprint } from "../src/core/filesystem/fingerprints";
 import { Registry } from "../src/core/storage/registry";
 import { tempHome } from "./helpers/temp-home";
@@ -142,6 +143,27 @@ describe("skill catalog", () => {
       expect(f.registry.listSkills()).toEqual([]);
     } finally {
       f.close();
+    }
+  });
+});
+
+describe("skill metadata parsing", () => {
+  it("accepts a byte-order mark and trailing whitespace on the fences", () => {
+    const fixture = tempHome();
+    try {
+      for (const [dir, text] of [
+        ["bom", "\uFEFF---\nname: bom\ndescription: With BOM\n---\nbody\n"],
+        ["space", "--- \nname: space\ndescription: Trailing space\n---\t\nbody\n"],
+      ] as const) {
+        mkdirSync(join(fixture.roots.home, "snap", dir), { recursive: true });
+        writeFileSync(join(fixture.roots.home, "snap", dir, "SKILL.md"), text);
+      }
+      expect(indexSnapshot(join(fixture.roots.home, "snap"), "1")).toEqual([
+        expect.objectContaining({ path: "bom", name: "bom", status: "valid" }),
+        expect.objectContaining({ path: "space", name: "space", status: "valid" }),
+      ]);
+    } finally {
+      fixture.cleanup();
     }
   });
 });
