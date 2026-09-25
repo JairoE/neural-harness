@@ -1,6 +1,7 @@
 import {
   mkdirSync,
   readFileSync,
+  symlinkSync,
   unlinkSync,
   writeFileSync,
 } from "node:fs";
@@ -343,6 +344,35 @@ describe("managed updates", () => {
           "utf8",
         ),
       ).toBe("local edit");
+    } finally {
+      f.close();
+    }
+  });
+
+  it("pauses a skill whose snapshot cannot be fingerprinted and keeps checking other sources", async () => {
+    const f = fixture(week);
+    try {
+      await f.install();
+      f.registry.saveSource({
+        ...f.registry.getSource("101")!,
+        id: "202",
+        originalUrl: "https://github.com/octo/other",
+        canonicalUrl: "https://github.com/octo/other",
+      });
+      symlinkSync(
+        join(f.roots.home, "missing"),
+        join(f.roots.home, ".agents/skills/locked/.#SKILL.md"),
+      );
+      f.provider.results.push(
+        new AppError("invalid_input", "Dangling link"),
+        new AppError("offline", "offline"),
+      );
+      await f.updates.check(["101", "202"]);
+      expect(f.provider.calls).toEqual(["101", "202"]);
+      expect(f.registry.getSkillState("101:skills/locked")).toMatchObject({
+        paused: true,
+      });
+      expect(f.registry.getSource("202")?.lastError).toBe("offline");
     } finally {
       f.close();
     }
