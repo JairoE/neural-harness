@@ -18,7 +18,7 @@ The user also asked to continue through all batches in one run instead of one ba
 | Batch | PRs | Focus | Status | Detailed record |
 | --- | --- | --- | --- | --- |
 | 1 | #1 | Storage, migrations, contracts | Closed under the 2026-09-25 rules: no confirmed finding after the round 7 fixes; rounds 8-12 refuted all candidates | [Batch 1](batch-1.md) |
-| 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | In progress | [Batch 2](batch-2.md) |
+| 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Closed after round 1; nothing confirmed | [Batch 2](batch-2.md) |
 | 3 | #4 | GitHub intake, archive safety, snapshot integrity | Pending | Pending |
 | 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Pending | Pending |
 | 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Pending | Pending |
@@ -37,7 +37,7 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 | B1-R01 | #1 | Updating a skill's source can leave an old-source active revision | Refuted as an application defect; catalog keys include source ID, so no normal caller reaches it |
 | B1-R02 | #1 | `saveSkillState` accepts `valid: false` revisions | Refuted as an application defect; active-pointer service callers validate the candidate first |
 | B1-05 | #1 | Same-user concurrent file swap between database check and SQLite open | Confirmed narrow race; accepted residual risk (same-user attacker already has write access; no NOFOLLOW in binding) |
-| B1-06 | #5 | Journal operation stores an absolute, unchecked installation backup path | Found while tracing batch 1 storage consumers; PR #1 registry guard in `fe880fc`, #5 producer compatibility pending |
+| B1-06 | #5 | Journal operation stores an absolute, unchecked installation backup path | Confirmed; PR #1 registry guard in `fe880fc`, #5 producer compatibility in `2ce62c9` |
 | B1-07 | #1 | Newer-version database changes mode and journal before refusal | Confirmed by failing regression; fixed in `9af2708` |
 | B1-08 | #1 | Failed initial migration leaves mode 0600, WAL, and an open handle | Confirmed; fixed in `6e3f9e6` |
 | B1-09 | #1 | Stored snapshot/backup paths `.`/`./` alias the owned root | Confirmed-latent; fixed in `8c487ee` |
@@ -49,7 +49,11 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 | B1-15 | #1 | `saveSkill` stores `Skill.path` unvalidated | Refuted; local-walk producer, `containedPath` consumers, no PRD rule |
 | B1-16 | #1 | Registry/database validation throws plain `Error`, not `AppError` | Refuted; no boundary reads `.code` |
 | B1-17 | #1/#10 | #10 still has pre-fix `openDatabase` | Refuted as duplicate of B1-08; #10 propagation merged |
+| B2-R01 | #3 | Codex probe/arm leave empty temp directories when connect fails | Refuted; no behavioral effect |
+| B2-R02 | #3 | Claude case setup failure leaves temp plugin directory | Refuted; no caller can make setup throw |
+| B2-R03 | #2 | Quit during preview leaves record at `running` | Refuted; nothing reads the row |
+| B2-R04 | #3 | Claude arms inherit real HOME and personal instructions | Refuted by canary experiment; evaluator uses a sealed home |
 
 ## Resume point
 
-Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) is in progress; see its record.
+Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) is next.
