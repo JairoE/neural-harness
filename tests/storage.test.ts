@@ -34,6 +34,25 @@ const revision = {
   createdAt: 1,
 };
 describe("registry", () => {
+  it("closes a failed migration without changing the existing database mode or journal", () => {
+    const fixture = tempHome();
+    try {
+      mkdirSync(fixture.roots.data, { recursive: true });
+      const filename = join(fixture.roots.data, "registry.sqlite");
+      const invalid = new Database(filename);
+      invalid.exec("CREATE TABLE sources (id TEXT)");
+      invalid.close();
+      chmodSync(filename, 0o644);
+      expect(() => new Registry(fixture.roots)).toThrow(/sources already exists/);
+      expect(statSync(filename).mode & 0o777).toBe(0o644);
+      const unchanged = new Database(filename);
+      expect(unchanged.pragma("journal_mode", { simple: true })).toBe("delete");
+      expect(unchanged.pragma("user_version", { simple: true })).toBe(0);
+      unchanged.close();
+    } finally {
+      fixture.cleanup();
+    }
+  });
   it("refuses a newer database without changing its mode or journal", () => {
     const fixture = tempHome();
     try {
@@ -254,6 +273,45 @@ describe("registry", () => {
       }
       registry.saveInstallation(installation);
       expect(registry.listInstallations()[0]?.originalBackup).toBe("operation-1/original");
+    } finally {
+      registry.close();
+      fixture.cleanup();
+    }
+  });
+  it("rejects stored paths that alias an owned storage root", () => {
+    const fixture = tempHome();
+    const registry = new Registry(fixture.roots);
+    try {
+      registry.saveSource(source);
+      registry.saveSkill(skill);
+      registry.saveRevision(revision);
+      registry.saveSkillState({ skillKey: skill.key, activeRevision: revision.id, paused: false, reason: null });
+      const installation = {
+        id: "i1",
+        skillKey: skill.key,
+        agentId: "codex" as const,
+        destination: "/tmp/dest",
+        expectedTarget: "/tmp/owned",
+        ownershipFingerprint: "hash",
+        originalBackup: null,
+      };
+      const operation = {
+        id: "operation-1",
+        kind: "adopt",
+        state: "pending" as const,
+        changes: [{ path: "/tmp/dest", expected: null, target: null, backup: null }],
+        createdAt: 1,
+      };
+      for (const alias of [".", "./", "./.", "a/.."]) {
+        expect(() => registry.saveRevision({ ...revision, id: "r2", snapshotPath: alias })).toThrow();
+        expect(() => registry.saveInstallation({ ...installation, originalBackup: alias })).toThrow();
+        expect(() =>
+          registry.saveOperation({ ...operation, changes: [{ ...operation.changes[0]!, backup: alias }] }),
+        ).toThrow();
+      }
+      expect(registry.getRevision("r2")).toBeUndefined();
+      expect(registry.listInstallations()).toHaveLength(0);
+      expect(registry.listOperations()).toHaveLength(0);
     } finally {
       registry.close();
       fixture.cleanup();
