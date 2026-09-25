@@ -15,7 +15,7 @@ const week = 7 * 24 * 60 * 60 * 1000;
 const retries = [1, 6, 24].map((hours) => hours * 60 * 60 * 1000);
 
 export class UpdateService implements UpdateServiceContract {
-  private running?: { id: string; promise: Promise<void> };
+  private running?: { id: string; ids: Set<string>; promise: Promise<void> };
 
   constructor(
     private registry: Registry,
@@ -27,17 +27,23 @@ export class UpdateService implements UpdateServiceContract {
   ) {}
 
   async check(sourceIds?: string[]) {
-    if (this.running) {
-      const running = this.running;
-      await running.promise;
-      return running.id;
-    }
-    const id = randomUUID();
-    const ids = sourceIds?.length
+    let ids = sourceIds?.length
       ? [...new Set(sourceIds)]
       : this.registry.listSources().map((source) => source.id);
+    // Join a running job only when it covers every requested source;
+    // otherwise wait for it and then check the sources it did not cover.
+    while (this.running) {
+      const running = this.running;
+      if (ids.every((sourceId) => running.ids.has(sourceId))) {
+        await running.promise;
+        return running.id;
+      }
+      await running.promise.catch(() => undefined);
+      ids = ids.filter((sourceId) => !running.ids.has(sourceId));
+    }
+    const id = randomUUID();
     const promise = this.run(ids);
-    this.running = { id, promise };
+    this.running = { id, ids: new Set(ids), promise };
     try {
       await promise;
       return id;
@@ -62,6 +68,7 @@ export class UpdateService implements UpdateServiceContract {
   private async checkSourceWithinLock(sourceId: string) {
     const before = this.registry.getSource(sourceId);
     if (!before) return [];
+    const edited = this.pauseLocalEdits(sourceId);
     const previouslyValid = new Set(
       this.registry
         .listSkills()
@@ -83,7 +90,7 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: 0,
         catalogBaseline: true,
       });
-      const events: Activity[] = [];
+      const events: Activity[] = [...edited.events];
       if (before.catalogBaseline) {
         for (const skill of indexed)
           if (
@@ -108,6 +115,24 @@ export class UpdateService implements UpdateServiceContract {
       return events;
     } catch (error) {
       const current = this.registry.getSource(sourceId) ?? before;
+      // An unchanged commit whose stored snapshot was edited locally is not a
+      // failed check: the affected skills are already paused above.
+      if (
+        error instanceof AppError &&
+        error.code === "conflict" &&
+        error.message === "Stored snapshot changed unexpectedly" &&
+        before.lastCommit !== null &&
+        edited.commits.has(before.lastCommit)
+      ) {
+        this.registry.saveSource({
+          ...current,
+          lastSuccessfulCheck: this.clock.now(),
+          nextCheck: this.clock.now() + week,
+          lastError: null,
+          consecutiveFailures: 0,
+        });
+        return edited.events;
+      }
       const failures = (current.consecutiveFailures ?? 0) + 1;
       const delay = retries[Math.min(failures - 1, retries.length - 1)]!;
       const retryAt =
@@ -123,6 +148,7 @@ export class UpdateService implements UpdateServiceContract {
         consecutiveFailures: failures,
       });
       return [
+        ...edited.events,
         {
           id: randomUUID(),
           sourceId,
@@ -135,6 +161,43 @@ export class UpdateService implements UpdateServiceContract {
         },
       ];
     }
+  }
+
+  // Pauses installed skills of this source whose active snapshot was edited,
+  // naming the affected destinations, and returns the edited commits and the
+  // conflict events for newly paused skills.
+  private pauseLocalEdits(sourceId: string) {
+    const commits = new Set<string>();
+    const events: Activity[] = [];
+    const keys = new Set(
+      this.registry
+        .listInstallations()
+        .map((installation) => installation.skillKey),
+    );
+    for (const skillKey of keys) {
+      const skill = this.registry.getSkill(skillKey);
+      const state = this.registry.getSkillState(skillKey);
+      if (!skill || skill.sourceId !== sourceId || !state) continue;
+      const destinations =
+        this.installations.locallyEditedDestinations(skillKey);
+      if (!destinations.length) continue;
+      const revision = this.registry.getRevision(state.activeRevision);
+      if (revision?.commit) commits.add(revision.commit);
+      if (state.paused) continue;
+      const message = `Local edits in ${destinations.join(", ")}`;
+      this.pause(skillKey, message);
+      events.push({
+        id: randomUUID(),
+        sourceId,
+        skillKey,
+        kind: "skill-conflict",
+        changeIdentity: `${sourceId}:conflict:${skillKey}:${state.activeRevision}:local-edit`,
+        unread: true,
+        timestamp: this.clock.now(),
+        message,
+      });
+    }
+    return { commits, events };
   }
 
   private async updateInstallations(sourceId: string, revisionId: string) {
