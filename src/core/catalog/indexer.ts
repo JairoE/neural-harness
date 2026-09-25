@@ -4,6 +4,7 @@ import { parse } from "yaml";
 import type { Skill } from "../../shared/contracts";
 import { snapshotFiles } from "../filesystem/fingerprints";
 import { containedPath } from "../filesystem/paths";
+import { frontmatterBlock } from "./frontmatter";
 
 const excluded = new Set([".git", "node_modules", ".venv"]);
 
@@ -33,14 +34,12 @@ export function indexSnapshot(root: string, sourceId: string): Skill[] {
       const path =
         definition === "SKILL.md" ? "." : posix.normalize(dirname(definition));
       const content = readFileSync(containedPath(root, definition), "utf8");
-      const frontmatter = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)/.exec(
-        content,
-      );
-      if (!frontmatter)
+      const frontmatter = frontmatterBlock(content);
+      if (frontmatter === undefined)
         return malformed(sourceId, path, "Skill metadata is missing");
       let metadata: unknown;
       try {
-        metadata = parse(frontmatter[1]!, { maxAliasCount: 20 });
+        metadata = parse(frontmatter, { maxAliasCount: 20 });
       } catch {
         return malformed(sourceId, path, "Skill metadata YAML is malformed");
       }
