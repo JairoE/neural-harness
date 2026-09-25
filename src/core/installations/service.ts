@@ -287,7 +287,9 @@ export class InstallationService implements InstallationManager {
       const skill = this.registry.getSkill(skillKey);
       if (!skill || skill.status !== "valid")
         throw new AppError("not_found", "Matched source skill is unavailable");
-      for (const agentId of uniqueAgents)
+      // A selected entry keeps a managed link in its own agent even when
+      // that agent was not requested; adoption never removes it silently.
+      for (const agentId of new Set([...uniqueAgents, item.entry.agentId]))
         destinationPlanMap.set(`${skillKey}:${agentId}`, {
           item,
           skillKey,
