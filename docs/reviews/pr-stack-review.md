@@ -19,7 +19,7 @@ The user also asked to continue through all batches in one run instead of one ba
 | --- | --- | --- | --- | --- |
 | 1 | #1 | Storage, migrations, contracts | Closed under the 2026-09-25 rules: no confirmed finding after the round 7 fixes; rounds 8-12 refuted all candidates | [Batch 1](batch-1.md) |
 | 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Closed after round 1; nothing confirmed | [Batch 2](batch-2.md) |
-| 3 | #4 | GitHub intake, archive safety, snapshot integrity | Pending | Pending |
+| 3 | #4 | GitHub intake, archive safety, snapshot integrity | Closed after round 2; B3-01 and B3-02 fixed | [Batch 3](batch-3.md) |
 | 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Pending | Pending |
 | 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Pending | Pending |
 | 6 | #9–10 | Discovery and preview UI, service integration, executable resolution, packaging | Pending | Pending |
@@ -53,7 +53,9 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 | B2-R02 | #3 | Claude case setup failure leaves temp plugin directory | Refuted; no caller can make setup throw |
 | B2-R03 | #2 | Quit during preview leaves record at `running` | Refuted; nothing reads the row |
 | B2-R04 | #3 | Claude arms inherit real HOME and personal instructions | Refuted by canary experiment; evaluator uses a sealed home |
+| B3-01 | #4 | GitHub transport buffered undeclared-length archives before the size check | Confirmed; fixed in `0f95762` |
+| B3-02 | #4 (parser copy from #2) | SKILL.md with a BOM or padded fences indexed as malformed | Confirmed; fixed in `9c06012` |
 
 ## Resume point
 
-Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) is next.
+Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) closed after round 2 with B3-01 and B3-02 fixed and propagated through #10. Batch 4 (#5–6) is next.
