@@ -323,6 +323,44 @@ describe("installation ownership", () => {
     }
   });
 
+  it("keeps a selected entry in its own agent when only the other agent is requested", async () => {
+    for (const [directory, requested, own] of [
+      [".agents/skills/locked", "claude-code", "codex"],
+      [".claude/skills/locked", "codex", "claude-code"],
+    ] as const) {
+      const f = fixture();
+      f.addRevision("upstream");
+      const original = join(f.roots.home, directory);
+      skill(original, "locked");
+      write(join(original, "references/style.md"), "upstream");
+      writeLock(f.roots.home);
+      const service = new InstallationService(f.registry, f.roots);
+      try {
+        const selected = (await service.scan()).find(
+          (entry) => entry.path === original,
+        );
+        expect(selected?.agentId).toBe(own);
+        await service.adopt([selected!.id], [requested]);
+        expect(lstatSync(original).isSymbolicLink()).toBe(true);
+        const installations = f.registry.listInstallations();
+        expect(new Set(installations.map((item) => item.agentId))).toEqual(
+          new Set([own, requested]),
+        );
+        const kept = installations.find((item) => item.agentId === own);
+        expect(kept?.destination).toBe(original);
+        expect(kept?.originalBackup).toBeTruthy();
+        expect(
+          readFileSync(
+            join(f.roots.backups, kept!.originalBackup!, "references/style.md"),
+            "utf8",
+          ),
+        ).toBe("upstream");
+      } finally {
+        f.close();
+      }
+    }
+  });
+
   it("refuses a destination collision before changing any selected destination", async () => {
     const f = fixture();
     f.addRevision("upstream");
