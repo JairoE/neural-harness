@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { GitHubRepositoryProvider } from "../src/core/repositories/github";
+import {
+  GitHubRepositoryProvider,
+  fetchTransport,
+} from "../src/core/repositories/github";
 import { CatalogService } from "../src/core/catalog/service";
 import { Registry } from "../src/core/storage/registry";
 import { FakeClock } from "./helpers/fake-clock";
@@ -423,5 +426,37 @@ describe("immutable GitHub snapshots", () => {
     } finally {
       f.close();
     }
+  });
+});
+
+describe("GitHub transport", () => {
+  afterEach(() => vi.unstubAllGlobals());
+  it("stops reading an undeclared-length body once it exceeds the size limit", async () => {
+    const chunk = new Uint8Array(1024 * 1024);
+    let pulled = 0;
+    vi.stubGlobal("fetch", async () => {
+      const response = new Response(
+        new ReadableStream<Uint8Array>({
+          pull(controller) {
+            pulled += 1;
+            if (pulled > 40) controller.close();
+            else controller.enqueue(chunk);
+          },
+        }),
+      );
+      Object.defineProperty(response, "url", {
+        value: "https://codeload.github.com/o/r/tar.gz/sha",
+      });
+      return response;
+    });
+    await expect(
+      fetchTransport({
+        url: "https://codeload.github.com/o/r/tar.gz/sha",
+        headers: {},
+        allowedHosts: ["codeload.github.com"],
+        maxBytes: 4 * 1024 * 1024,
+      }),
+    ).rejects.toThrow("size limit");
+    expect(pulled).toBeLessThanOrEqual(8);
   });
 });
