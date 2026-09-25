@@ -21,7 +21,7 @@ The user also asked to continue through all batches in one run instead of one ba
 | 2 | #2–3 | Preview isolation, authentication, cancellation, cache correctness | Closed after round 1; nothing confirmed | [Batch 2](batch-2.md) |
 | 3 | #4 | GitHub intake, archive safety, snapshot integrity | Closed after round 2; B3-01 and B3-02 fixed | [Batch 3](batch-3.md) |
 | 4 | #5–6 | Installation ownership, interruption recovery, updates, rollback | Closed after round 3 (cap); B4-01 to B4-04 fixed | [Batch 4](batch-4.md) |
-| 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Pending | Pending |
+| 5 | #7–8 | Activity, notifications, startup, desktop lifecycle, IPC, setup | Paused in round 1; five unverified candidates | [Batch 5](batch-5.md) |
 | 6 | #9–10 | Discovery and preview UI, service integration, executable resolution, packaging | Pending | Pending |
 
 ## Seen findings across batches
@@ -65,4 +65,4 @@ Every later finder must deduplicate against confirmed and refuted entries here a
 
 ## Resume point
 
-Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) closed after round 2 with B3-01 and B3-02 fixed and propagated through #10. Batch 4 (#5–6) closed after round 3 with B4-01 to B4-04 fixed and propagated through #10. Batch 5 (#7–8) is next.
+Batch 1 is closed under the 2026-09-25 rules. Its last fix, `8c487ee`, was followed by rounds 8-12, which confirmed nothing. B1-05 remains an accepted residual risk. Batch 2 (#2–3) closed after round 1 with nothing confirmed. Batch 3 (#4) closed after round 2 with B3-01 and B3-02 fixed and propagated through #10. Batch 4 (#5–6) closed after round 3 with B4-01 to B4-04 fixed and propagated through #10. Batch 5 (#7–8) is paused in round 1 by the user; see its record for the resume steps.
